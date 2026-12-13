@@ -115,3 +115,10 @@ abstract interface class RequestResponseRepository {
 ### Owners and reviews
 
 Owners match #24, and no member owns two primary data-source types: Mahder = REST; Siham = Firebase Auth + session; Wangari = Firestore requests/responses; Liya = Firestore donors/users; Maedot = local persistence + UI states. The #24 review matrix applies, and every PR needs a real review comment, not just an approval.
+
+### Setup decisions and open items
+
+- **REST base URL:** read from `--dart-define=MATCHING_API_BASE_URL` through `AppConfig.matchingApiBaseUrl`; the default is `http://10.0.2.2:8080` for the Android emulator (`http://localhost:8080` for iOS/desktop). The endpoint contract is specified in #28.
+- **Firebase project:** still to be created by Siham in #30 on the free Spark plan (Auth + Cloud Firestore only). The project ID, FlutterFire config, and rules will be recorded there.
+- **Authored issues / reviews:** all M2 issues were opened by Mahder. If “authored issue” is literal, Siham, Wangari, Liya, and Maedot each need to open one issue. M2 review evidence is collected as PRs merge and is checked in #38.
+
