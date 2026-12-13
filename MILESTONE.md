@@ -72,3 +72,46 @@ No issues found! (ran in 5.2s)
 00:24 +65: All tests passed!     
 
 ```
+
+---
+
+## Milestone 2 — Frozen data-source map
+
+_Frozen for [#25](https://github.com/MahderK/dono_here/issues/25) on 2026-12-13. One primary source per story; the local cache is secondary unless listed as primary._
+
+| # | M2 user story | Primary source | Repository interface → methods | Owner | Work |
+|---|---|---|---|---|---|
+| 1 | Register / sign in; session survives restart | **Firebase** (Auth) | `AuthRepository` → `currentUser`, `signIn`, `register`, `signOut`; `UserRepository` → `getUser`, `saveUser`; `SessionStore` → `readUserId`, `writeUserId`, `clear` | Siham | #30, #31 |
+| 2 | Donor profile (blood type, area, availability) | **Firebase** (Firestore `donorProfiles`) | `DonorRepository` → `getDonorProfile`, `getByUserId`, `getAvailableDonors`, `saveDonorProfile`; cached by `LocalCache` | Liya | #33 |
+| 3 | Post a blood request / see my requests | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository` → `saveRequest`, `getRequest`, `getRequestsByRequester`, `getOpenRequests`; cached by `LocalCache` | Wangari | #32 |
+| 4 | Nearby donors matching the blood type | **REST** | `MatchingRepository.findDonorsFor(request)` — ranked best match first | Mahder | #28, #29 |
+| 5 | Donor sees open requests near them, matching their type | **Local** (Drift cache of open requests; Firestore sync) | `BloodRequestRepository.getOpenRequests` + `LocalCache` → `readOpenRequests`, `writeOpenRequests`; client-side type/area filter | Maedot | #26, #27 |
+| 6 | Respond to a request | **Firebase** (Firestore `requestResponses`) | `RequestResponseRepository` → `getResponses(requestId)`, `respondToRequest({requestId, donorId})` | Wangari | #32 |
+| 7 | Suggest the most suitable donors | **REST** | `MatchingRepository.findDonorsFor(request)` (same ranked response; no separate method) | Mahder | #28, #29 |
+| 8 | Mark a request fulfilled | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository.saveRequest(request.copyWith(status: fulfilled))` | Wangari | #32 |
+
+### Interface changes frozen for M2
+
+- Split `MatchingRepository` into REST-only matching and a separate Firestore response repository, because story 6 is Firebase while stories 4 and 7 are REST:
+
+```dart
+abstract interface class MatchingRepository {
+  Future<List<DonorProfile>> findDonorsFor(BloodRequest request);
+}
+
+abstract interface class RequestResponseRepository {
+  Future<List<RequestResponse>> getResponses(String requestId);
+  Future<RequestResponse> respondToRequest({
+    required String requestId,
+    required String donorId,
+  });
+}
+```
+
+- `AuthRepository`, `DonorRepository`, `UserRepository`, and `BloodRequestRepository` keep their current signatures. `saveRequest` remains the create **and** status-update path; no `updateStatus` method is needed.
+- `SessionStore` (#31) and `LocalCache` (#26/#27) are the only new infrastructure interfaces. Screens must not touch Drift, shared_preferences, Firebase, or `http` directly.
+- The in-memory implementations, providers, and tests for the `MatchingRepository` / `RequestResponseRepository` split are updated in #29 and #32.
+
+### Owners and reviews
+
+Owners match #24, and no member owns two primary data-source types: Mahder = REST; Siham = Firebase Auth + session; Wangari = Firestore requests/responses; Liya = Firestore donors/users; Maedot = local persistence + UI states. The #24 review matrix applies, and every PR needs a real review comment, not just an approval.
