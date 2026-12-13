@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:dono_here/features/auth/presentation/providers/auth_provider.dart';
+
+import '../providers/auth_provider.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -53,9 +54,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final authState = ref.watch(authProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isRegisterMode ? 'Register' : 'Sign In'),
-      ),
+      appBar: AppBar(title: Text(_isRegisterMode ? 'Register' : 'Sign In')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Form(
@@ -66,8 +65,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(labelText: 'Full Name'),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter full name' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter full name'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -84,7 +84,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   decoration: const InputDecoration(labelText: 'Role'),
                   items: const [
                     DropdownMenuItem(value: 'donor', child: Text('Donor')),
-                    DropdownMenuItem(value: 'requester', child: Text('Requester')),
+                    DropdownMenuItem(
+                      value: 'requester',
+                      child: Text('Requester'),
+                    ),
                   ],
                   onChanged: (v) {
                     if (v != null) setState(() => _selectedRole = v);
