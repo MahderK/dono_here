@@ -1,0 +1,156 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function validBloodType(bt) {
+      return bt in [
+        'aPositive',
+        'aNegative',
+        'bPositive',
+        'bNegative',
+        'abPositive',
+        'abNegative',
+        'oPositive',
+        'oNegative'
+      ];
+    }
+
+    function validUrgency(u) {
+      return u in ['low', 'medium', 'critical'];
+    }
+
+    function validRequestStatus(s) {
+      return s in ['open', 'matched', 'fulfilled', 'cancelled'];
+    }
+
+    function validResponseStatus(s) {
+      return s in ['pending', 'accepted', 'declined'];
+    }
+
+    // Users collection: users/{userId}
+    // Authenticated users can read user records; only the owner can create or
+    // update their own document, and self-elevation to 'admin' is blocked.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId)
+        && request.resource.data.id == userId
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.phoneNumber is string
+        && request.resource.data.role in ['donor', 'requester'];
+      allow update: if isOwner(userId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.role in ['donor', 'requester'];
+      allow delete: if false;
+    }
+
+    // Donor profiles collection: donorProfiles/{profileId}
+    // Owners can always read/write their own profile. Other authenticated users
+    // can only read profiles that are both visible and available (exact
+    // coordinates are rounded to ~1 km in FirestoreDonorRepository).
+    match /donorProfiles/{profileId} {
+      allow read: if isSignedIn()
+        && (resource.data.userId == request.auth.uid
+            || (resource.data.isVisible == true
+                && resource.data.isAvailable == true));
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.id == profileId
+        && request.resource.data.area is string
+        && validBloodType(request.resource.data.bloodType)
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number
+        && request.resource.data.isAvailable is bool
+        && request.resource.data.isVisible is bool;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.id == resource.data.id
+        && validBloodType(request.resource.data.bloodType)
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number
+        && request.resource.data.isAvailable is bool
+        && request.resource.data.isVisible is bool;
+      allow delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    // Blood requests collection: bloodRequests/{requestId}
+    // Authenticated users can read requests. Only the requester who owns the
+    // request can create, update (e.g., mark fulfilled/cancelled), or delete it.
+    match /bloodRequests/{requestId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.id == requestId
+        && request.resource.data.hospital is string
+        && validBloodType(request.resource.data.bloodTypeNeeded)
+        && request.resource.data.unitsNeeded is int
+        && request.resource.data.unitsNeeded > 0
+        && request.resource.data.latitude is number
+        && request.resource.data.longitude is number
+        && validUrgency(request.resource.data.urgency)
+        && request.resource.data.status == 'open';
+      allow update: if isSignedIn()
+        && resource.data.requesterId == request.auth.uid
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validBloodType(request.resource.data.bloodTypeNeeded)
+        && request.resource.data.unitsNeeded is int
+        && request.resource.data.unitsNeeded > 0
+        && validUrgency(request.resource.data.urgency)
+        && validRequestStatus(request.resource.data.status);
+      allow delete: if isSignedIn()
+        && resource.data.requesterId == request.auth.uid;
+    }
+
+    // Request responses collection: requestResponses/{responseId}
+    // Authenticated users can read responses. Donors can create/update/delete
+    // their own responses; the request owner can update response status
+    // (accept/decline) without altering donorId or requestId.
+    match /requestResponses/{responseId} {
+      function isDonorActor(donorId) {
+        return donorId == request.auth.uid
+          || (exists(/databases/$(database)/documents/donorProfiles/$(donorId))
+              && get(/databases/$(database)/documents/donorProfiles/$(donorId)).data.userId == request.auth.uid);
+      }
+
+      function isRequestOwner(requestId) {
+        return exists(/databases/$(database)/documents/bloodRequests/$(requestId))
+          && get(/databases/$(database)/documents/bloodRequests/$(requestId)).data.requesterId == request.auth.uid;
+      }
+
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.id == responseId
+        && isDonorActor(request.resource.data.donorId)
+        && exists(/databases/$(database)/documents/bloodRequests/$(request.resource.data.requestId))
+        && validResponseStatus(request.resource.data.status);
+      allow update: if isSignedIn()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.donorId == resource.data.donorId
+        && request.resource.data.requestId == resource.data.requestId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validResponseStatus(request.resource.data.status)
+        && (isDonorActor(resource.data.donorId)
+            || isRequestOwner(resource.data.requestId));
+      allow delete: if isSignedIn()
+        && isDonorActor(resource.data.donorId);
+    }
+
+    // Deny all other paths by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
