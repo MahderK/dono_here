@@ -129,6 +129,13 @@
 - **What I changed:** Wired `LoadingStateView`, `ErrorStateView`, and `EmptyStateView` across `matching_requests_view.dart`, `my_requests_screen.dart`, `request_detail_screen.dart`, `nearby_donors_screen.dart`, `donor_profile_screen.dart`, plus submission loading/error polish in `create_request_screen.dart` and `sign_in_screen.dart`.
 - **Verification:** `flutter analyze --fatal-infos` and `flutter test` run on this branch.
 
+### M2 local persistence, cache wiring, docs checklists, and auth fix (#26, #27, #37, #56)
+- **Member:** Maedot Berhanu
+- **AI-use level:** 2
+- **AI assistance:** AI helped draft the Drift database and `shared_preferences` wrapper (`lib/data/local/`, `lib/core/providers/local_storage_providers.dart`), the repository cache decorators and offline banner (`lib/data/repositories/cached_*.dart`, `lib/core/widgets/stale_cache_banner.dart`), their unit/widget tests (`test/data/local/`, `test/data/repositories/cached_repositories_test.dart`), the first-pass `RELEASE.md`, `PRIVACY.md`, and `ACCESSIBILITY.md` checklists, and diagnosed/fixed the missing `'id': user.id` field in `lib/data/repositories/firebase_auth_repository.dart`.
+- **What I changed:** Reviewed and verified all PRs (#45, #46, #47, #52, #56), resolved merge conflicts with `main`, ran the app on a physical Android device (Samsung SM A065F, Android 16) to verify Firebase Auth registration, session persistence across restarts, and honest request-persistence behavior.
+- **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passed (152 tests on merged #45); real device registration and session restart verified on SM A065F.
+
 ### M2 Firestore donor and user data
 - **Member:** Liya Belay
 - **AI-use level:** 3
