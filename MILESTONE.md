@@ -122,8 +122,5 @@ Owners match #24, and no member owns two primary data-source types: Mahder = RES
 - **Firebase project:** still to be created by Siham in #30 on the free Spark plan (Auth + Cloud Firestore only). The project ID, FlutterFire config, and rules will be recorded there.
 - **Authored issues / reviews:** all M2 issues were opened by Mahder. If “authored issue” is literal, Siham, Wangari, Liya, and Maedot each need to open one issue. M2 review evidence is collected as PRs merge and is checked in #38.
 
-### Wangari: Firestore requests and responses (#32)
-- Stories 3, 6, 8: repositories implemented (PR #50) and wired into the app.
-- Verification: `flutter analyze --fatal-infos` clean, 143 tests passed.
-- Not done: manual test against real Firebase. Web is not configured and I had no Android device or emulator.
+
 
