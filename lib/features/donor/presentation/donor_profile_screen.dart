@@ -21,14 +21,16 @@ class DonorProfileScreen extends ConsumerWidget {
           message: 'Could not load your profile. Please try again.',
           onRetry: () => ref.invalidate(myDonorProfileProvider),
         ),
-        data: (_) => const _ProfileForm(),
+        data: (value) => _ProfileForm(isNewProfile: value == null),
       ),
     );
   }
 }
 
 class _ProfileForm extends ConsumerWidget {
-  const _ProfileForm();
+  const _ProfileForm({required this.isNewProfile});
+
+  final bool isNewProfile;
 
   Future<void> _pickDate(BuildContext context, WidgetRef ref) async {
     final notifier = ref.read(donorProfileFormProvider.notifier);
@@ -45,9 +47,8 @@ class _ProfileForm extends ConsumerWidget {
   Future<void> _save(BuildContext context, WidgetRef ref) async {
     final saved = await ref.read(donorProfileFormProvider.notifier).submit();
     if (saved && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Profile saved')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Profile saved')));
     }
   }
 
@@ -65,6 +66,17 @@ class _ProfileForm extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (isNewProfile) ...[
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'You do not have a donor profile yet. Add your details to get started.',
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         DropdownButtonFormField<BloodType>(
           initialValue: form.bloodType,
           isExpanded: true,
