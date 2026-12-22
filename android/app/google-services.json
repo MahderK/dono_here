@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "42328187840",
+    "project_id": "dono-here-8e9dc",
+    "storage_bucket": "dono-here-8e9dc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:42328187840:android:c1066074c9543204899e25",
+        "android_client_info": {
+          "package_name": "com.example.dono_here"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRO4xTUCFQrQT-k4RnoMqhryz1hwIM_5o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
