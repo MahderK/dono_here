@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/addis_areas.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import '../../../domain/models/enums.dart';
 import 'providers/donor_profile_providers.dart';
 
@@ -15,9 +16,11 @@ class DonorProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Donor Profile')),
       body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load your profile: $error')),
+        loading: () => const LoadingStateView(label: 'Loading your profile...'),
+        error: (_, _) => ErrorStateView(
+          message: 'Could not load your profile. Please try again.',
+          onRetry: () => ref.invalidate(myDonorProfileProvider),
+        ),
         data: (_) => const _ProfileForm(),
       ),
     );
