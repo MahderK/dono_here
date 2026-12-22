@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/addis_areas.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import '../../../domain/models/enums.dart';
 import 'providers/donor_profile_providers.dart';
 
@@ -15,17 +16,22 @@ class DonorProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Donor Profile')),
       body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load your profile: $error')),
-        data: (_) => const _ProfileForm(),
+        loading: () => const LoadingStateView(label: 'Loading your profile...'),
+        error: (_, _) => ErrorStateView(
+          message: 'Could not load your profile. Please try again.',
+          onRetry: () => ref.invalidate(myDonorProfileProvider),
+        ),
+        data: (donor) => _ProfileForm(isNewProfile: donor == null),
       ),
     );
   }
 }
 
 class _ProfileForm extends ConsumerWidget {
-  const _ProfileForm();
+  const _ProfileForm({required this.isNewProfile});
+
+  /// True when the donor has no saved profile yet (the empty state).
+  final bool isNewProfile;
 
   Future<void> _pickDate(BuildContext context, WidgetRef ref) async {
     final notifier = ref.read(donorProfileFormProvider.notifier);
@@ -62,6 +68,7 @@ class _ProfileForm extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (isNewProfile) ...const [_NoProfileYetCard(), SizedBox(height: 16)],
         DropdownButtonFormField<BloodType>(
           initialValue: form.bloodType,
           isExpanded: true,
@@ -141,6 +148,25 @@ class _ProfileForm extends ConsumerWidget {
               : const Text('Save profile'),
         ),
       ],
+    );
+  }
+}
+
+/// Empty state: shown above the form until the donor saves a first profile.
+class _NoProfileYetCard extends StatelessWidget {
+  const _NoProfileYetCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: ListTile(
+        leading: Icon(Icons.bloodtype_outlined),
+        title: Text('No donor profile yet'),
+        subtitle: Text(
+          'You do not have a donor profile yet. Fill in the form below to '
+          'become a donor.',
+        ),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers/local_storage_providers.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import '../../../core/widgets/stale_cache_banner.dart';
 import 'providers/requests_providers.dart';
 
@@ -27,19 +28,20 @@ class MyRequestsScreen extends ConsumerWidget {
           StaleCacheBanner(status: ref.watch(bloodRequestCacheStatusProvider)),
           Expanded(
             child: requests.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) =>
-                  Center(child: Text('Could not load your requests: $error')),
+              loading: () =>
+                  const LoadingStateView(label: 'Loading your requests...'),
+              error: (_, _) => ErrorStateView(
+                message: 'Could not load your requests. Please try again.',
+                onRetry: () => ref.invalidate(myRequestsProvider),
+              ),
               data: (items) {
                 if (items.isEmpty) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
+                  return EmptyStateView(
+                    icon: Icons.assignment_outlined,
+                    message:
                         'No requests yet. Tap "New Request" to ask for blood.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                    actionLabel: 'Create Request',
+                    onAction: () => context.push(AppRoutes.createRequest),
                   );
                 }
                 return ListView.builder(
@@ -56,8 +58,9 @@ class MyRequestsScreen extends ConsumerWidget {
                           '${request.urgency.label}',
                         ),
                         trailing: Chip(label: Text(request.status.label)),
-                        onTap: () =>
-                            context.push(AppRoutes.requestDetailPath(request.id)),
+                        onTap: () => context.push(
+                          AppRoutes.requestDetailPath(request.id),
+                        ),
                       ),
                     );
                   },

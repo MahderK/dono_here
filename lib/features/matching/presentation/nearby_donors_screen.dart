@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
+import '../../../data/matching_api/matching_api_exception.dart';
 import '../../../domain/models/donor_profile.dart';
 import 'providers/nearby_donors_providers.dart';
 
@@ -18,26 +20,29 @@ class NearbyDonorsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Nearby Donors')),
       body: result.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load donors: $error')),
+        loading: () => const LoadingStateView(label: 'Finding nearby donors...'),
+        error: (error, _) => ErrorStateView(
+          message: error is MatchingApiException
+              ? error.userMessage
+              : 'Could not load donors. Please try again.',
+          retryLabel: 'Retry',
+          onRetry: () => ref.invalidate(nearbyDonorsProvider(requestId)),
+        ),
         data: (data) {
           if (data == null) {
-            return const Center(child: Text('Request not found'));
+            return const EmptyStateView(
+              icon: Icons.search_off,
+              message: 'Request not found',
+            );
           }
 
           final request = data.request;
           final donors = data.donors;
 
           if (donors.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No matching donors right now.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return const EmptyStateView(
+              icon: Icons.people_outline,
+              message: 'No matching donors right now.',
             );
           }
 
@@ -54,10 +59,9 @@ class NearbyDonorsScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  'In Milestone 1, "nearby" means the donor area text matches '
-                  'the request area'
-                  '${request.area.isEmpty ? '' : ' (${request.area})'}'
-                  '. Availability may be stale — check last updated.',
+                  'Ranked by blood-type compatibility, distance, and '
+                  'availability. Availability may be stale — check last '
+                  'updated.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),

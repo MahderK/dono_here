@@ -1,17 +1,26 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart' as flutter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:dono_here/core/providers/repository_providers.dart';
+import 'package:dono_here/data/matching_api/matching_api_exception.dart';
+import 'package:dono_here/data/repositories/in_memory_matching_repository.dart';
 import 'package:dono_here/data/repositories/in_memory_store.dart';
+import 'package:dono_here/data/repositories/rest_matching_repository.dart';
 import 'package:dono_here/domain/models/blood_request.dart';
 import 'package:dono_here/domain/models/donor_profile.dart';
 import 'package:dono_here/domain/models/enums.dart';
+import 'package:dono_here/domain/repositories/matching_repository.dart';
 import 'package:dono_here/features/auth/presentation/providers/auth_provider.dart';
 import 'package:dono_here/features/matching/presentation/nearby_donors_screen.dart';
 import 'package:dono_here/features/requests/presentation/home_screen.dart';
 import 'package:dono_here/features/requests/presentation/request_detail_screen.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   final t0 = DateTime.utc(2026, 1, 1);
@@ -36,17 +45,18 @@ void main() {
     DateTime updatedAt, {
     bool isAvailable = true,
     BloodType bloodType = BloodType.oPositive,
-  }) => DonorProfile(
-    id: id,
-    userId: 'u-$id',
-    area: area,
-    bloodType: bloodType,
-    latitude: 0,
-    longitude: 0,
-    isAvailable: isAvailable,
-    isVisible: true,
-    updatedAt: updatedAt,
-  );
+  }) =>
+      DonorProfile(
+        id: id,
+        userId: 'u-$id',
+        area: area,
+        bloodType: bloodType,
+        latitude: 0,
+        longitude: 0,
+        isAvailable: isAvailable,
+        isVisible: true,
+        updatedAt: updatedAt,
+      );
 
   InMemoryStore storeWithDonors() => InMemoryStore(
     bloodRequests: [request()],
@@ -59,10 +69,17 @@ void main() {
     ],
   );
 
+  final inMemoryMatchingOverride = matchingRepositoryProvider.overrideWith(
+    (ref) => InMemoryMatchingRepository(ref.watch(inMemoryStoreProvider)),
+  );
+
   testWidgets('cards are filtered, sorted, and labelled', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [inMemoryStoreProvider.overrideWithValue(storeWithDonors())],
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(storeWithDonors()),
+          inMemoryMatchingOverride,
+        ],
         child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'r1')),
       ),
     );
@@ -81,13 +98,15 @@ void main() {
     expect(subtitles.first, contains('Available'));
 
     expect(find.text('Same area'), findsNWidgets(2));
-    expect(find.textContaining('Milestone 1'), findsOneWidget);
+    expect(find.textContaining('Ranked by blood-type compatibility'),
+        findsOneWidget);
   });
 
   testWidgets('seed request shows its matching donor', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: NearbyDonorsScreen(requestId: 'request-1')),
+      ProviderScope(
+        overrides: [inMemoryMatchingOverride],
+        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'request-1')),
       ),
     );
     await tester.pumpAndSettle();
@@ -105,6 +124,7 @@ void main() {
           inMemoryStoreProvider.overrideWithValue(
             InMemoryStore(bloodRequests: [request()]),
           ),
+          inMemoryMatchingOverride,
         ],
         child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'r1')),
       ),
@@ -117,8 +137,9 @@ void main() {
 
   testWidgets('shows not-found for an unknown request id', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(home: NearbyDonorsScreen(requestId: 'nope')),
+      ProviderScope(
+        overrides: [inMemoryMatchingOverride],
+        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'nope')),
       ),
     );
     await tester.pumpAndSettle();
@@ -126,8 +147,154 @@ void main() {
     expect(find.text('Request not found'), findsOneWidget);
   });
 
+  /// Pumps zero-duration frames so microtask-based REST fakes settle without
+  /// advancing the fake clock past the HTTP timeout while the spinner animates.
+  Future<void> pumpUntilSettled(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+  }
+
+  testWidgets('shows a loading state until REST completes', (tester) async {
+    final completer = Completer<http.Response>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(
+            InMemoryStore(bloodRequests: [request()]),
+          ),
+          httpClientProvider.overrideWithValue(
+            MockClient((_) => completer.future),
+          ),
+        ],
+        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'r1')),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    completer.complete(http.Response('{"matches": []}', 200));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('No matching donors right now.'), findsOneWidget);
+  });
+
+  testWidgets('shows a short REST error state with a working Retry', (
+    tester,
+  ) async {
+    var attempts = 0;
+    const successBody = '''
+{
+  "matches": [
+    {
+      "donor": {
+        "id": "donor-1",
+        "userId": "user-2",
+        "bloodType": "oPositive",
+        "area": "Bole",
+        "latitude": 9.01,
+        "longitude": 38.76,
+        "isAvailable": true,
+        "isVisible": true,
+        "lastDonation": null,
+        "updatedAt": "2026-04-01T10:00:00.000Z"
+      },
+      "compatibility": "exact",
+      "distanceKm": 1.2,
+      "sameArea": true,
+      "rankScore": 0.98
+    }
+  ]
+}
+''';
+    final repository = RestMatchingRepository(
+      timeout: const Duration(minutes: 1),
+      client: MockClient((_) async {
+        attempts++;
+        if (attempts == 1) {
+          throw const SocketException('Network is unreachable');
+        }
+        return http.Response(successBody, 200);
+      }),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(
+            InMemoryStore(bloodRequests: [request()]),
+          ),
+          matchingRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'r1')),
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    expect(
+      find.text(const MatchingApiNetworkException().userMessage),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await tester.tap(find.text('Retry'));
+    await pumpUntilSettled(tester);
+
+    expect(attempts, 2);
+    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.text('Bole'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('shows the empty state for an empty REST response', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(
+            InMemoryStore(bloodRequests: [request()]),
+          ),
+          httpClientProvider.overrideWithValue(
+            MockClient((_) async => http.Response('{"matches": []}', 200)),
+          ),
+        ],
+        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'r1')),
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    expect(find.text('No matching donors right now.'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('hides raw error details for untyped failures', (tester) async {
+    final failingRepository = _ThrowingMatchingRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(
+            InMemoryStore(bloodRequests: [request()]),
+          ),
+          matchingRepositoryProvider.overrideWithValue(failingRepository),
+        ],
+        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'r1')),
+      ),
+    );
+    await pumpUntilSettled(tester);
+
+    expect(
+      find.text('Could not load donors. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('internal stack detail'), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
   Future<ProviderContainer> signedInContainer(String email) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: [inMemoryMatchingOverride]);
     addTearDown(container.dispose);
     await container.read(authProvider.notifier).signIn(
           email: email,
@@ -202,7 +369,7 @@ void main() {
     expect(find.text('You already responded to this request.'), findsOneWidget);
 
     final responses = await container
-        .read(matchingRepositoryProvider)
+        .read(requestResponseRepositoryProvider)
         .getResponses('request-1');
     expect(responses.map((r) => r.donorId), contains('donor-1'));
   });
@@ -210,14 +377,14 @@ void main() {
   testWidgets('requester sees that a donor responded on request detail', (
     tester,
   ) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(overrides: [inMemoryMatchingOverride]);
     addTearDown(container.dispose);
 
     await container.read(authProvider.notifier).signIn(
           email: 'birhanu@example.com',
           password: 'password123',
         );
-    await container.read(matchingRepositoryProvider).respondToRequest(
+    await container.read(requestResponseRepositoryProvider).respondToRequest(
           requestId: 'request-1',
           donorId: 'donor-1',
         );
@@ -234,4 +401,11 @@ void main() {
 
     expect(find.text('1 donor(s) responded'), findsOneWidget);
   });
+}
+
+class _ThrowingMatchingRepository implements MatchingRepository {
+  @override
+  Future<List<DonorProfile>> findDonorsFor(BloodRequest request) async {
+    throw StateError('internal stack detail');
+  }
 }
