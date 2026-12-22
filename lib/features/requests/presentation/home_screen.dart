@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers/local_storage_providers.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/widgets/stale_cache_banner.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
 import '../../auth/presentation/providers/current_user_provider.dart';
 import '../../donor/presentation/widgets/matching_requests_view.dart';
@@ -41,7 +43,12 @@ class HomeScreen extends ConsumerWidget {
       ),
       // Donor side: open requests that match the donor's blood type, or a
       // "complete your profile" prompt when the donor has no profile yet.
-      body: const MatchingRequestsView(),
+      body: Column(
+        children: [
+          StaleCacheBanner(status: ref.watch(bloodRequestCacheStatusProvider)),
+          const Expanded(child: MatchingRequestsView()),
+        ],
+      ),
     );
   }
 }
