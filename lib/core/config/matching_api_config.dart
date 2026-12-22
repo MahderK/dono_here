@@ -1,4 +1,4 @@
-const matchingApiBaseUrl = String.fromEnvironment(
-  'MATCHING_API_BASE_URL',
-defaultValue: 'http://localhost:8080',
-);
+import 'app_config.dart';
+
+/// Backwards-compatible alias for [AppConfig.matchingApiBaseUrl].
+const matchingApiBaseUrl = AppConfig.matchingApiBaseUrl;

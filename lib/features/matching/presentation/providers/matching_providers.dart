@@ -30,35 +30,19 @@ double distanceKm({
 
 double _toRadians(double degrees) => degrees * math.pi / 180;
 
-/// Donors that can answer a request, nearest first.
+/// Donors that can answer a request, in the REST service's ranked order.
 final nearbyDonorsProvider =
     FutureProvider.family<List<DonorProfile>, String>((ref, requestId) async {
   final request = await ref.watch(requestDetailProvider(requestId).future);
   if (request == null) return const [];
 
-  final donors = await ref
-      .watch(matchingRepositoryProvider)
-      .findDonorsFor(request);
-  return [...donors]
-    ..sort((a, b) => distanceKm(
-          fromLatitude: request.latitude,
-          fromLongitude: request.longitude,
-          toLatitude: a.latitude,
-          toLongitude: a.longitude,
-        ).compareTo(distanceKm(
-          fromLatitude: request.latitude,
-          fromLongitude: request.longitude,
-          toLatitude: b.latitude,
-          toLongitude: b.longitude,
-        )));
-});
+  return ref.watch(matchingRepositoryProvider).findDonorsFor(request);
+}, retry: (retryCount, error) => null);
 
 /// Responses already recorded for a request; used to avoid double-responding.
 final requestResponsesProvider =
     FutureProvider.family<List<RequestResponse>, String>((ref, requestId) {
-  return ref
-      .watch(requestResponseRepositoryProvider)
-      .getResponses(requestId);
+  return ref.watch(requestResponseRepositoryProvider).getResponses(requestId);
 });
 
 /// Open requests shown on Home.

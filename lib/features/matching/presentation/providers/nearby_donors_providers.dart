@@ -21,9 +21,10 @@ bool isSameArea(BloodRequest request, DonorProfile donor) {
       requestArea == donorArea;
 }
 
-/// Suggestion order: available first, same area next, most recently updated
-/// next, then a deterministic alphabetical/id tie-break.
-
+/// Milestone 1 local suggestion order: available first, same area next, most
+/// recently updated next, then a deterministic alphabetical/id tie-break.
+/// Milestone 2 uses the REST service's ranked order instead; this pure helper
+/// is kept for the local-ordering unit test.
 List<DonorProfile> sortDonorSuggestions(
   BloodRequest request,
   Iterable<DonorProfile> donors,
@@ -53,6 +54,10 @@ List<DonorProfile> sortDonorSuggestions(
   return sorted;
 }
 
+/// REST failures surface immediately as an error state with an explicit Retry
+/// action, instead of Riverpod's default background retry loop.
+Duration? _noAutoRetry(int retryCount, Object error) => null;
+
 /// `null` means the request id does not exist.
 final nearbyDonorsProvider = FutureProvider.family<NearbyDonorsResult?, String>(
   (ref, requestId) async {
@@ -75,6 +80,8 @@ final nearbyDonorsProvider = FutureProvider.family<NearbyDonorsResult?, String>(
           donor.bloodType == request.bloodTypeNeeded,
     );
 
-    return (request: request, donors: sortDonorSuggestions(request, eligible));
+    // Preserve the REST service's ranking (best match first).
+    return (request: request, donors: eligible.toList());
   },
+  retry: _noAutoRetry,
 );
