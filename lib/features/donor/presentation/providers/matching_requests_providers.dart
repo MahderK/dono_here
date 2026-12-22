@@ -58,10 +58,10 @@ final matchingRequestsProvider = FutureProvider<List<MatchingRequestItem>>((
     currentUserId: user.id,
   );
 
-  final matchingRepo = ref.watch(matchingRepositoryProvider);
+  final responseRepo = ref.watch(requestResponseRepositoryProvider);
   final items = <MatchingRequestItem>[];
   for (final request in matching) {
-    final responses = await matchingRepo.getResponses(request.id);
+    final responses = await responseRepo.getResponses(request.id);
     items.add((
       request: request,
       hasResponded: responses.any((r) => r.donorId == profile.id),
