@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import '../../../data/matching_api/matching_api_exception.dart';
 import '../../../domain/models/donor_profile.dart';
 import 'providers/nearby_donors_providers.dart';
@@ -19,30 +20,29 @@ class NearbyDonorsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Nearby Donors')),
       body: result.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _ErrorState(
+        loading: () => const LoadingStateView(label: 'Finding nearby donors...'),
+        error: (error, _) => ErrorStateView(
           message: error is MatchingApiException
               ? error.userMessage
               : 'Could not load donors. Please try again.',
+          retryLabel: 'Retry',
           onRetry: () => ref.invalidate(nearbyDonorsProvider(requestId)),
         ),
         data: (data) {
           if (data == null) {
-            return const Center(child: Text('Request not found'));
+            return const EmptyStateView(
+              icon: Icons.search_off,
+              message: 'Request not found',
+            );
           }
 
           final request = data.request;
           final donors = data.donors;
 
           if (donors.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No matching donors right now.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return const EmptyStateView(
+              icon: Icons.people_outline,
+              message: 'No matching donors right now.',
             );
           }
 
@@ -81,36 +81,6 @@ class NearbyDonorsScreen extends ConsumerWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 48),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/routes.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import 'providers/requests_providers.dart';
 
 class MyRequestsScreen extends ConsumerWidget {
@@ -21,19 +22,18 @@ class MyRequestsScreen extends ConsumerWidget {
         label: const Text('New Request'),
       ),
       body: requests.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load your requests: $error')),
+        loading: () => const LoadingStateView(label: 'Loading your requests...'),
+        error: (_, _) => ErrorStateView(
+          message: 'Could not load your requests. Please try again.',
+          onRetry: () => ref.invalidate(myRequestsProvider),
+        ),
         data: (items) {
           if (items.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'No requests yet. Tap "New Request" to ask for blood.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return EmptyStateView(
+              icon: Icons.assignment_outlined,
+              message: 'No requests yet. Tap "New Request" to ask for blood.',
+              actionLabel: 'Create Request',
+              onAction: () => context.push(AppRoutes.createRequest),
             );
           }
           return ListView.builder(

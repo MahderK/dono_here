@@ -55,9 +55,9 @@ final myResponseProvider = FutureProvider.family<RequestResponse?, String>((
 ) async {
   final profile = await ref.watch(myDonorProfileProvider.future);
   if (profile == null) return null;
-  final responses = await ref
-      .watch(requestResponseRepositoryProvider)
-      .getResponses(requestId);
+ final responses = await ref
+    .watch(requestResponseRepositoryProvider)
+    .getResponses(requestId);
   for (final response in responses) {
     if (response.donorId == profile.id) return response;
   }
@@ -91,9 +91,9 @@ class RespondController extends Notifier<Set<String>> {
 
     state = {...state, request.id};
     try {
-      await ref
-          .read(requestResponseRepositoryProvider)
-          .respondToRequest(requestId: request.id, donorId: profile.id);
+     await ref
+    .read(requestResponseRepositoryProvider)
+    .respondToRequest(requestId: request.id, donorId: profile.id);
       ref.invalidate(myResponseProvider(request.id));
       ref.invalidate(requestResponsesProvider(request.id));
       ref.invalidate(matchingRequestsProvider);

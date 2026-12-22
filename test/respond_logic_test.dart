@@ -64,7 +64,10 @@ void main() {
 
     test('the requester cannot respond to their own request', () {
       expect(
-        _check(request: _request(requesterId: 'user-9'), profile: _donor),
+        _check(
+          request: _request(requesterId: 'user-9'),
+          profile: _donor,
+        ),
         RespondEligibility.ownRequest,
       );
     });
@@ -92,7 +95,10 @@ void main() {
 
     test('a different blood type cannot respond', () {
       expect(
-        _check(request: _request(bloodType: BloodType.aPositive), profile: _donor),
+        _check(
+          request: _request(bloodType: BloodType.aPositive),
+          profile: _donor,
+        ),
         RespondEligibility.bloodTypeMismatch,
       );
     });
@@ -115,9 +121,7 @@ void main() {
     ProviderContainer containerForSeedDonor() {
       final container = ProviderContainer(
         overrides: [
-          currentUserProvider.overrideWith(
-            (ref) => SeedData.sample().users[1],
-          ),
+          currentUserProvider.overrideWith((ref) => SeedData.sample().users[1]),
         ],
       );
       addTearDown(container.dispose);
