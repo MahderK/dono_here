@@ -24,6 +24,7 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
   final _unitsController = TextEditingController(text: '1');
   BloodType? _bloodType;
   RequestUrgency _urgency = RequestUrgency.medium;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -34,11 +35,13 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
+    setState(() => _isSubmitting = true);
     try {
       await ref
           .read(myRequestsProvider.notifier)
@@ -54,10 +57,14 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
         const SnackBar(content: Text('Blood request posted')),
       );
       router.go(AppRoutes.myRequests);
-    } catch (error) {
+    } catch (_) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not post request: $error')),
+        const SnackBar(
+          content: Text('Could not post request. Please try again.'),
+        ),
       );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -152,8 +159,14 @@ class _CreateRequestScreenState extends ConsumerState<CreateRequestScreen> {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: _submit,
-              child: const Text('Submit request'),
+              onPressed: _isSubmitting ? null : _submit,
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Submit request'),
             ),
           ],
         ),

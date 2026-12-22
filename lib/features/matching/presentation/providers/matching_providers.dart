@@ -56,7 +56,9 @@ final nearbyDonorsProvider =
 /// Responses already recorded for a request; used to avoid double-responding.
 final requestResponsesProvider =
     FutureProvider.family<List<RequestResponse>, String>((ref, requestId) {
-  return ref.watch(matchingRepositoryProvider).getResponses(requestId);
+  return ref
+      .watch(requestResponseRepositoryProvider)
+      .getResponses(requestId);
 });
 
 /// Open requests shown on Home.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/addis_areas.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import '../../../domain/models/enums.dart';
 import 'providers/donor_profile_providers.dart';
 
@@ -15,8 +16,9 @@ class DonorProfileScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Donor Profile')),
       body: profile.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _LoadError(
+        loading: () => const LoadingStateView(label: 'Loading your profile...'),
+        error: (_, _) => ErrorStateView(
+          message: 'Could not load your profile. Please try again.',
           onRetry: () => ref.invalidate(myDonorProfileProvider),
         ),
         data: (donor) => _ProfileForm(isNewProfile: donor == null),
@@ -163,35 +165,6 @@ class _NoProfileYetCard extends StatelessWidget {
         subtitle: Text(
           'You do not have a donor profile yet. Fill in the form below to '
           'become a donor.',
-        ),
-      ),
-    );
-  }
-}
-
-/// Error state: a clear message and a Retry button.
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline, size: 48),
-            const SizedBox(height: 12),
-            const Text(
-              'Could not load your profile. Check your connection and try again.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
         ),
       ),
     );

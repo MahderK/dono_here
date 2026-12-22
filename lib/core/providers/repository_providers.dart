@@ -7,10 +7,12 @@ import '../../data/repositories/in_memory_matching_repository.dart';
 import '../../data/repositories/in_memory_store.dart';
 import '../../data/repositories/in_memory_user_repository.dart';
 import '../../data/seed/seed_data.dart';
+import '../../data/repositories/in_memory_request_response_repository.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/blood_request_repository.dart';
 import '../../domain/repositories/donor_repository.dart';
 import '../../domain/repositories/matching_repository.dart';
+import '../../domain/repositories/request_response_repository.dart';
 import '../../domain/repositories/user_repository.dart';
 
 final seedDataProvider = Provider<SeedData>((ref) => SeedData.sample());
@@ -43,4 +45,11 @@ final bloodRequestRepositoryProvider = Provider<BloodRequestRepository>(
 
 final matchingRepositoryProvider = Provider<MatchingRepository>(
   (ref) => InMemoryMatchingRepository(ref.watch(inMemoryStoreProvider)),
+);
+
+final requestResponseRepositoryProvider =
+    Provider<RequestResponseRepository>(
+  (ref) => InMemoryRequestResponseRepository(
+    ref.watch(inMemoryStoreProvider),
+  ),
 );

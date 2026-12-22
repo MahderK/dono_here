@@ -118,12 +118,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Could not load your profile'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
 
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Try again'), findsNothing);
     expect(find.text('Blood type'), findsWidgets);
     expect(calls, 2);
   });
