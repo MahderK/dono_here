@@ -116,16 +116,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               ),
               if (authState.errorMessage != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  authState.errorMessage!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    authState.errorMessage!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
                 ),
               ],
               const SizedBox(height: 20),
               ElevatedButton(
                 onPressed: authState.isLoading ? null : _submit,
                 child: authState.isLoading
-                    ? const CircularProgressIndicator()
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
                     : Text(_isRegisterMode ? 'Create Account' : 'Sign In'),
               ),
               TextButton(
