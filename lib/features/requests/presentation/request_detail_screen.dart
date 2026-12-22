@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/enum_labels.dart';
+import '../../../core/widgets/async_state_views.dart';
 import '../../../domain/models/enums.dart';
 import '../../donor/presentation/widgets/respond_section.dart';
 import '../../matching/presentation/providers/matching_providers.dart';
@@ -22,9 +23,11 @@ class RequestDetailScreen extends ConsumerWidget {
       messenger.showSnackBar(
         const SnackBar(content: Text('Request marked as fulfilled')),
       );
-    } catch (error) {
+    } catch (_) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not update request: $error')),
+        const SnackBar(
+          content: Text('Could not update request. Please try again.'),
+        ),
       );
     }
   }
@@ -38,12 +41,19 @@ class RequestDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Request Detail')),
       body: request.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load request: $error')),
+        loading: () => const LoadingStateView(label: 'Loading request...'),
+        error: (_, _) => ErrorStateView(
+          message: 'Could not load request details. Please try again.',
+          onRetry: () => ref.invalidate(requestDetailProvider(requestId)),
+        ),
         data: (item) {
           if (item == null) {
-            return const Center(child: Text('Request not found'));
+            return EmptyStateView(
+              icon: Icons.search_off,
+              message: 'Request not found',
+              actionLabel: 'Back to Home',
+              onAction: () => context.go(AppRoutes.home),
+            );
           }
 
           final isRequester = currentUserId == item.requesterId;

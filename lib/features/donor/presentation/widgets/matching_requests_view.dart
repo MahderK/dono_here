@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/router/routes.dart';
 import '../../../../core/utils/enum_labels.dart';
+import '../../../../core/widgets/async_state_views.dart';
 import '../providers/donor_profile_providers.dart';
 import '../providers/matching_requests_providers.dart';
 import 'complete_profile_prompt.dart';
@@ -19,9 +20,11 @@ class MatchingRequestsView extends ConsumerWidget {
     final profile = ref.watch(myDonorProfileProvider);
 
     return profile.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) =>
-          Center(child: Text('Could not load your profile: $error')),
+      loading: () => const LoadingStateView(label: 'Loading your profile...'),
+      error: (_, _) => ErrorStateView(
+        message: 'Could not load your profile. Please try again.',
+        onRetry: () => ref.invalidate(myDonorProfileProvider),
+      ),
       data: (donor) => donor == null
           ? const Padding(
               padding: EdgeInsets.all(16),
@@ -40,19 +43,10 @@ class _MatchingList extends ConsumerWidget {
     final requests = ref.watch(matchingRequestsProvider);
 
     return requests.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Could not load requests: $error'),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => ref.invalidate(matchingRequestsProvider),
-              child: const Text('Try again'),
-            ),
-          ],
-        ),
+      loading: () => const LoadingStateView(label: 'Loading requests...'),
+      error: (_, _) => ErrorStateView(
+        message: 'Could not load matching requests. Please try again.',
+        onRetry: () => ref.invalidate(matchingRequestsProvider),
       ),
       data: (items) => RefreshIndicator(
         onRefresh: () async {
@@ -62,15 +56,11 @@ class _MatchingList extends ConsumerWidget {
         child: items.isEmpty
             ? ListView(
                 children: const [
-                  SizedBox(height: 120),
-                  Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
+                  SizedBox(height: 100),
+                  EmptyStateView(
+                    icon: Icons.bloodtype_outlined,
+                    message:
                         'No open requests match your blood type right now.\nPull down to refresh.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
                   ),
                 ],
               )

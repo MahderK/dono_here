@@ -121,3 +121,10 @@
 - **AI assistance:** AI helped draft the story → data-source → interface map, identify the `MatchingRepository` / `RequestResponseRepository` split, correct the analyzer and import-convention changes, and add the REST base-URL config with its test.
 - **What I changed:** Verified the map against #24–#38 and the existing interfaces, applied the `.gitignore` / Flutter SDK / import fixes, added `AppConfig`, the README configuration note, and the PR template, then ran the full checks.
 - **Verification:** `flutter analyze --fatal-infos` is clean and `flutter test` passes (65 tests).
+
+### M2 UI states audit (#34)
+- **Member:** Maedot Berhanu
+- **AI-use level:** 2
+- **AI assistance:** AI helped audit the 7 data-backed screens, draft shared accessible state widgets (`lib/core/widgets/async_state_views.dart`), replace raw exception strings with friendly messages and retry actions, and add widget tests (`test/core/widgets/async_state_views_test.dart`).
+- **What I changed:** Wired `LoadingStateView`, `ErrorStateView`, and `EmptyStateView` across `matching_requests_view.dart`, `my_requests_screen.dart`, `request_detail_screen.dart`, `nearby_donors_screen.dart`, `donor_profile_screen.dart`, plus submission loading/error polish in `create_request_screen.dart` and `sign_in_screen.dart`.
+- **Verification:** `flutter analyze --fatal-infos` and `flutter test` run on this branch.
