@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dono_here/data/repositories/in_memory_auth_repository.dart';
 import 'package:dono_here/data/repositories/in_memory_blood_request_repository.dart';
 import 'package:dono_here/data/repositories/in_memory_matching_repository.dart';
+import 'package:dono_here/data/repositories/in_memory_request_response_repository.dart';
 import 'package:dono_here/data/repositories/in_memory_store.dart';
 import 'package:dono_here/domain/models/blood_request.dart';
 import 'package:dono_here/domain/models/donor_profile.dart';
@@ -90,7 +91,7 @@ void main() {
 
   test('respondToRequest stores a deterministic response', () async {
     final store = buildStore();
-    final repo = InMemoryMatchingRepository(store);
+    final repo = InMemoryRequestResponseRepository(store);
 
     final response = await repo.respondToRequest(
       requestId: 'r1',

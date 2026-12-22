@@ -1,4 +1,5 @@
 import 'package:dono_here/data/repositories/in_memory_matching_repository.dart';
+import 'package:dono_here/data/repositories/in_memory_request_response_repository.dart';
 import 'package:dono_here/data/repositories/in_memory_store.dart';
 import 'package:dono_here/data/seed/seed_data.dart';
 import 'package:dono_here/domain/models/blood_request.dart';
@@ -64,7 +65,7 @@ void main() {
       bloodRequests: seed.bloodRequests,
       responses: seed.responses,
     );
-    final repository = InMemoryMatchingRepository(store);
+    final repository = InMemoryRequestResponseRepository(store);
 
     final response = await repository.respondToRequest(
       requestId: 'request-1',

@@ -132,7 +132,7 @@ void main() {
       expect(await controller.respond(request), isNull);
 
       final responses = await container
-          .read(matchingRepositoryProvider)
+          .read(requestResponseRepositoryProvider)
           .getResponses(request.id);
       expect(responses.single.donorId, 'donor-1');
       expect(responses.single.status, ResponseStatus.pending);
