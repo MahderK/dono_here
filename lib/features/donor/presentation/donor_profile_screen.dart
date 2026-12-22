@@ -30,6 +30,7 @@ class DonorProfileScreen extends ConsumerWidget {
 class _ProfileForm extends ConsumerWidget {
   const _ProfileForm({required this.isNewProfile});
 
+  /// True when the donor has no saved profile yet (the empty state).
   final bool isNewProfile;
 
   Future<void> _pickDate(BuildContext context, WidgetRef ref) async {
@@ -156,6 +157,25 @@ class _ProfileForm extends ConsumerWidget {
               : const Text('Save profile'),
         ),
       ],
+    );
+  }
+}
+
+/// Empty state: shown above the form until the donor saves a first profile.
+class _NoProfileYetCard extends StatelessWidget {
+  const _NoProfileYetCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: ListTile(
+        leading: Icon(Icons.bloodtype_outlined),
+        title: Text('No donor profile yet'),
+        subtitle: Text(
+          'You do not have a donor profile yet. Fill in the form below to '
+          'become a donor.',
+        ),
+      ),
     );
   }
 }
