@@ -122,3 +122,10 @@ Owners match #24, and no member owns two primary data-source types: Mahder = RES
 - **Firebase project:** still to be created by Siham in #30 on the free Spark plan (Auth + Cloud Firestore only). The project ID, FlutterFire config, and rules will be recorded there.
 - **Authored issues / reviews:** all M2 issues were opened by Mahder. If “authored issue” is literal, Siham, Wangari, Liya, and Maedot each need to open one issue. M2 review evidence is collected as PRs merge and is checked in #38.
 
+### Local persistence (Issue #26)
+
+- **Database file:** `dono_here_cache` (SQLite via `drift_flutter` in the platform's application documents/data directory). Tests use `AppDatabase.inMemory()` with no disk I/O.
+- **What is cached in Drift:** `CachedBloodRequests` (open requests and requester requests with `cachedAt`) and `CachedDonorProfiles` (donor profiles with `cachedAt`).
+- **What is stored in `shared_preferences`:** lightweight session and preference flags only (`session.is_signed_in`, `session.current_user_id`, `settings.preferred_locale`) via `PreferencesService`. Large lists are never stored in prefs.
+- **Boundary:** repositories depend on `LocalCacheService` (`lib/data/local/local_cache_service.dart`) and `PreferencesService` (`lib/data/local/preferences_service.dart`) without touching Drift APIs directly; widgets never open the DB or prefs directly.
+

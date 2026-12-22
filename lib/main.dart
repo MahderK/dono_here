@@ -3,9 +3,13 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/providers/local_storage_providers.dart';
 import 'core/providers/repository_providers.dart';
+import 'data/local/app_database.dart';
+import 'data/local/drift_local_cache_service.dart';
 import 'data/firestore/firebase_firestore_adapter.dart';
 import 'data/firestore/firestore_donor_repository.dart';
 import 'data/firestore/firestore_user_repository.dart';
@@ -17,18 +21,23 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  final prefs = await SharedPreferences.getInstance();
+  final database = AppDatabase();
+  final cacheService = DriftLocalCacheService(database);
   // Keeps a copy of loaded data on the phone, so it is there after a restart
   // and without a connection.
   FirebaseFirestore.instance.settings = const Settings(
     persistenceEnabled: true,
   );
-
   final sessionStore = await SharedPreferencesSessionStore.create();
   final firestore = FirebaseFirestoreAdapter(FirebaseFirestore.instance);
 
   runApp(
     ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        appDatabaseProvider.overrideWithValue(database),
+        activeLocalCacheProvider.overrideWithValue(cacheService),
         sessionStoreProvider.overrideWithValue(sessionStore),
         authRepositoryProvider.overrideWith((ref) {
           return FirebaseAuthRepository(
