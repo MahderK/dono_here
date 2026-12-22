@@ -1,14 +1,16 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/providers/repository_providers.dart';
-import 'data/firestore/cloud_firestore_adapter.dart';
+import 'data/firestore/firebase_firestore_adapter.dart';
 import 'data/firestore/firestore_donor_repository.dart';
 import 'data/firestore/firestore_user_repository.dart';
+import 'data/local/shared_preferences_session_store.dart';
+import 'data/repositories/firebase_auth_repository.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -21,12 +23,20 @@ Future<void> main() async {
     persistenceEnabled: true,
   );
 
-  final firestore = CloudFirestoreAdapter(FirebaseFirestore.instance);
+  final sessionStore = await SharedPreferencesSessionStore.create();
+  final firestore = FirebaseFirestoreAdapter(FirebaseFirestore.instance);
 
   runApp(
     ProviderScope(
-      // Only the running app uses Firestore; tests keep the in-memory data.
       overrides: [
+        sessionStoreProvider.overrideWithValue(sessionStore),
+        authRepositoryProvider.overrideWith((ref) {
+          return FirebaseAuthRepository(
+            firebaseAuth: fb.FirebaseAuth.instance,
+            firestore: FirebaseFirestore.instance,
+            sessionStore: ref.watch(sessionStoreProvider),
+          );
+        }),
         donorRepositoryProvider.overrideWithValue(
           FirestoreDonorRepository(firestore),
         ),

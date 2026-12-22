@@ -3,4 +3,6 @@
 abstract final class FirestoreCollections {
   static const String users = 'users';
   static const String donorProfiles = 'donorProfiles';
+    static const String bloodRequests = 'bloodRequests';
+  static const String requestResponses = 'requestResponses';
 }

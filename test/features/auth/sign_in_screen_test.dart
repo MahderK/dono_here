@@ -1,3 +1,8 @@
+import 'package:dono_here/core/providers/repository_providers.dart';
+import 'package:dono_here/data/local/session_store.dart';
+import 'package:dono_here/data/repositories/in_memory_auth_repository.dart';
+import 'package:dono_here/data/repositories/in_memory_store.dart';
+import 'package:dono_here/data/seed/seed_data.dart';
 import 'package:dono_here/features/auth/presentation/providers/auth_provider.dart';
 import 'package:dono_here/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,7 +17,20 @@ Finder field(String label) {
 
 void main() {
   ProviderContainer createContainer() {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryStoreProvider.overrideWithValue(
+          InMemoryStore.fromSeed(SeedData.sample()),
+        ),
+        sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
+        authRepositoryProvider.overrideWith(
+          (ref) => InMemoryAuthRepository(
+            ref.watch(inMemoryStoreProvider),
+            sessionStore: ref.watch(sessionStoreProvider),
+          ),
+        ),
+      ],
+    );
     addTearDown(container.dispose);
     return container;
   }
@@ -36,7 +54,7 @@ void main() {
 
     expect(find.text('Enter email'), findsOneWidget);
     expect(
-      find.text('Password must be at least 4 characters'),
+      find.text('Password must be at least 6 characters'),
       findsOneWidget,
     );
   });
@@ -51,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(authProvider).user?.email, 'birhanu@example.com');
-    expect(find.text('Incorrect password'), findsNothing);
+    expect(find.text('Incorrect email or password.'), findsNothing);
   });
 
   testWidgets('shows a wrong-password error from the real auth provider', (
@@ -65,7 +83,8 @@ void main() {
     await tester.tap(find.byType(ElevatedButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Incorrect password'), findsOneWidget);
+    expect(find.text('Incorrect email or password.'), findsOneWidget);
     expect(container.read(authProvider).user, isNull);
   });
+
 }
