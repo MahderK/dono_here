@@ -124,3 +124,15 @@ Owners match #24, and no member owns two primary data-source types: Mahder = RES
 
 
 
+### Manual restart check (Issue #27)
+
+- **Device:** Samsung SM A065F (`android-arm64`, Android 16 / API 36), tested on 2026-12-23 on branch `fix/firebase-auth-user-id` (with PR #56 `'id': user.id` fix, Firebase Email/Password Auth enabled, and `firestore.rules` published).
+- **Steps performed:**
+  1. Registered a new Firebase Auth account and confirmed login succeeded.
+  2. Created a blood request (`Test Hospital`, area `Bole`, blood type `O+`, `1` unit, `medium` urgency) and confirmed it appeared in **My Requests**.
+  3. Fully closed the app from Android Recent Apps and reopened it.
+- **Observed result:**
+  - **Session persisted:** user remained signed in after relaunch (via Firebase Auth + `SharedPreferencesSessionStore`).
+  - **Blood request not persisted on live screen:** the newly created request was no longer listed after reopening because `lib/core/providers/repository_providers.dart` still wraps `InMemoryBloodRequestRepository` (not the Firestore repos from #42/#50 yet).
+- **Automated cache proof:** `test/data/repositories/cached_repositories_test.dart` verifies that saving a request writes to Drift SQLite (`AppDatabase.inMemory()`), survives recreating the repository against an offline remote, and sets `CacheStatus.offline` with `cachedAt`. Once Firestore repositories are wired into `repository_providers.dart`, the same `Cached*Repository` decorators persist remote reads/writes across full app restarts.
+
