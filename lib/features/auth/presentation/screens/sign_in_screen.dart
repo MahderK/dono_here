@@ -110,8 +110,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 controller: _passwordController,
                 decoration: const InputDecoration(labelText: 'Password'),
                 obscureText: true,
-                validator: (v) => (v == null || v.length < 4)
-                    ? 'Password must be at least 4 characters'
+                validator: (v) => (v == null || v.length < 6)
+                    ? 'Password must be at least 6 characters'
                     : null,
               ),
               if (authState.errorMessage != null) ...[

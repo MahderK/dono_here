@@ -14,6 +14,17 @@ class InMemoryStore {
        bloodRequests = {for (final r in bloodRequests) r.id: r},
        responses = {for (final r in responses) r.id: r};
 
+  factory InMemoryStore.fromSeed(Object seed) {
+    // Avoid importing SeedData here; tests pass SeedData.sample().
+    final s = seed as dynamic;
+    return InMemoryStore(
+      users: (s.users as List).cast<User>(),
+      donorProfiles: (s.donorProfiles as List).cast<DonorProfile>(),
+      bloodRequests: (s.bloodRequests as List).cast<BloodRequest>(),
+      responses: (s.responses as List).cast<RequestResponse>(),
+    );
+  }
+
   final Map<String, User> users;
   final Map<String, DonorProfile> donorProfiles;
   final Map<String, BloodRequest> bloodRequests;
