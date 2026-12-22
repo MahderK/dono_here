@@ -136,6 +136,13 @@
 - **What I changed:** Reviewed and verified all PRs (#45, #46, #47, #52, #56), resolved merge conflicts with `main`, ran the app on a physical Android device (Samsung SM A065F, Android 16) to verify Firebase Auth registration, session persistence across restarts, and honest request-persistence behavior.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passed (152 tests on merged #45); real device registration and session restart verified on SM A065F.
 
+### M2 Firebase setup and README (#30, #36)
+- **Member:** Siham Tewekel
+- **AI-use level:** 3
+- **AI assistance:** AI helped draft the code and docs for Firebase setup (PR #48) and the TA-ready setup README / SDK constraint alignment (PR #44).
+- **What I changed:** Reviewed the AI-generated code and documentation before opening and merging the PRs.
+- **Verification:** Reviewed PR #44 and PR #48; merged into `main`.
+
 ### M2 Firestore donor and user data
 - **Member:** Liya Belay
 - **AI-use level:** 3
