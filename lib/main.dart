@@ -8,6 +8,9 @@ import 'app.dart';
 import 'core/providers/repository_providers.dart';
 import 'data/local/shared_preferences_session_store.dart';
 import 'data/repositories/firebase_auth_repository.dart';
+import 'data/repositories/firestore_document_store.dart';
+import 'data/repositories/firestore_donor_repository.dart';
+import 'data/repositories/firestore_user_repository.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -25,6 +28,16 @@ Future<void> main() async {
             firebaseAuth: fb.FirebaseAuth.instance,
             firestore: FirebaseFirestore.instance,
             sessionStore: ref.watch(sessionStoreProvider),
+          );
+        }),
+        donorRepositoryProvider.overrideWith((ref) {
+          return FirestoreDonorRepository(
+            FirebaseFirestoreDocumentStore(ref.watch(firestoreProvider)),
+          );
+        }),
+        userRepositoryProvider.overrideWith((ref) {
+          return FirestoreUserRepository(
+            FirebaseFirestoreDocumentStore(ref.watch(firestoreProvider)),
           );
         }),
       ],
