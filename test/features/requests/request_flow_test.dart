@@ -2,30 +2,55 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:dono_here/core/providers/repository_providers.dart';
+import 'package:dono_here/data/local/session_store.dart';
+import 'package:dono_here/data/repositories/in_memory_auth_repository.dart';
+import 'package:dono_here/data/repositories/in_memory_store.dart';
 import 'package:dono_here/data/seed/seed_data.dart';
 import 'package:dono_here/domain/models/enums.dart';
-import 'package:dono_here/features/auth/presentation/providers/current_user_provider.dart';
+import 'package:dono_here/features/auth/presentation/providers/auth_provider.dart';
 import 'package:dono_here/features/requests/presentation/home_screen.dart';
 import 'package:dono_here/features/requests/presentation/providers/requests_providers.dart';
 import 'package:dono_here/features/requests/presentation/request_detail_screen.dart';
 
-ProviderScope _scopeFor(String userId, Widget child) {
-  final user = SeedData.sample().users.firstWhere((u) => u.id == userId);
-  return ProviderScope(
+ProviderContainer _containerFor() {
+  final container = ProviderContainer(
     overrides: [
-      currentRequesterIdProvider.overrideWithValue(userId),
-      currentUserProvider.overrideWith((ref) => user),
+      inMemoryStoreProvider.overrideWithValue(
+        InMemoryStore.fromSeed(SeedData.sample()),
+      ),
+      sessionStoreProvider.overrideWithValue(InMemorySessionStore()),
+      authRepositoryProvider.overrideWith(
+        (ref) => InMemoryAuthRepository(
+          ref.watch(inMemoryStoreProvider),
+          sessionStore: ref.watch(sessionStoreProvider),
+        ),
+      ),
     ],
-    child: child,
+  );
+  addTearDown(container.dispose);
+  return container;
+}
+
+Future<ProviderContainer> _signedInContainer(String email) async {
+  final container = _containerFor();
+  await container.read(authProvider.notifier).signIn(
+        email: email,
+        password: 'password123',
+      );
+  return container;
+}
+
+Widget _scoped(ProviderContainer container, Widget child) {
+  return UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(home: child),
   );
 }
 
 void main() {
   test('fulfilling a request removes it from the open requests', () async {
-    final container = ProviderContainer(
-      overrides: [currentRequesterIdProvider.overrideWithValue('user-1')],
-    );
-    addTearDown(container.dispose);
+    final container = await _signedInContainer('ada@example.com');
 
     final before = await container.read(openRequestsProvider.future);
     expect(before.map((r) => r.id), contains('request-1'));
@@ -45,10 +70,7 @@ void main() {
   });
 
   test('only the requester can mark a request fulfilled', () async {
-    final container = ProviderContainer(
-      overrides: [currentRequesterIdProvider.overrideWithValue('user-2')],
-    );
-    addTearDown(container.dispose);
+    final container = await _signedInContainer('birhanu@example.com');
 
     await expectLater(
       container.read(myRequestsProvider.notifier).fulfillRequest('request-1'),
@@ -57,10 +79,7 @@ void main() {
   });
 
   test('a newly created request shows up in the open requests', () async {
-    final container = ProviderContainer(
-      overrides: [currentRequesterIdProvider.overrideWithValue('user-1')],
-    );
-    addTearDown(container.dispose);
+    final container = await _signedInContainer('ada@example.com');
 
     await container.read(openRequestsProvider.future);
     final created = await container
@@ -80,9 +99,9 @@ void main() {
   testWidgets('Home lists open requests that match the donor blood type', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _scopeFor('user-2', const MaterialApp(home: HomeScreen())),
-    );
+    final container = await _signedInContainer('birhanu@example.com');
+
+    await tester.pumpWidget(_scoped(container, const HomeScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Tikur Anbessa'), findsOneWidget);
@@ -91,11 +110,9 @@ void main() {
   testWidgets('detail shows the request and the requester can fulfil it', (
     tester,
   ) async {
+    final container = await _signedInContainer('ada@example.com');
     await tester.pumpWidget(
-      _scopeFor(
-        'user-1',
-        const MaterialApp(home: RequestDetailScreen(requestId: 'request-1')),
-      ),
+      _scoped(container, const RequestDetailScreen(requestId: 'request-1')),
     );
     await tester.pumpAndSettle();
 
@@ -116,13 +133,9 @@ void main() {
   testWidgets('detail hides the fulfil button from other users', (
     tester,
   ) async {
+    final container = await _signedInContainer('birhanu@example.com');
     await tester.pumpWidget(
-      _scopeFor(
-        'user-2',
-        const MaterialApp(
-          home: RequestDetailScreen(requestId: 'request-1'),
-        ),
-      ),
+      _scoped(container, const RequestDetailScreen(requestId: 'request-1')),
     );
     await tester.pumpAndSettle();
 
@@ -133,11 +146,9 @@ void main() {
   testWidgets('detail shows a not-found message for an unknown id', (
     tester,
   ) async {
+    final container = await _signedInContainer('ada@example.com');
     await tester.pumpWidget(
-      _scopeFor(
-        'user-1',
-        const MaterialApp(home: RequestDetailScreen(requestId: 'nope')),
-      ),
+      _scoped(container, const RequestDetailScreen(requestId: 'nope')),
     );
     await tester.pumpAndSettle();
 
@@ -148,9 +159,8 @@ void main() {
     tester,
   ) async {
     // Default user-1 has no donor profile.
-    await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: HomeScreen())),
-    );
+    final container = await _signedInContainer('ada@example.com');
+    await tester.pumpWidget(_scoped(container, const HomeScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('Complete profile'), findsOneWidget);
@@ -158,13 +168,9 @@ void main() {
   });
 
   testWidgets('a matching donor can respond to a request', (tester) async {
+    final container = await _signedInContainer('birhanu@example.com');
     await tester.pumpWidget(
-      _scopeFor(
-        'user-2',
-        const MaterialApp(
-          home: RequestDetailScreen(requestId: 'request-1'),
-        ),
-      ),
+      _scoped(container, const RequestDetailScreen(requestId: 'request-1')),
     );
     await tester.pumpAndSettle();
 
