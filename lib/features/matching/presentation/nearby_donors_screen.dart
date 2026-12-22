@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/utils/enum_labels.dart';
 import '../../../core/widgets/async_state_views.dart';
+import '../../../data/matching_api/matching_api_exception.dart';
 import '../../../domain/models/donor_profile.dart';
 import 'providers/nearby_donors_providers.dart';
 
@@ -20,8 +21,11 @@ class NearbyDonorsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Nearby Donors')),
       body: result.when(
         loading: () => const LoadingStateView(label: 'Finding nearby donors...'),
-        error: (_, _) => ErrorStateView(
-          message: 'Could not load nearby donors. Please try again.',
+        error: (error, _) => ErrorStateView(
+          message: error is MatchingApiException
+              ? error.userMessage
+              : 'Could not load donors. Please try again.',
+          retryLabel: 'Retry',
           onRetry: () => ref.invalidate(nearbyDonorsProvider(requestId)),
         ),
         data: (data) {
@@ -55,10 +59,9 @@ class NearbyDonorsScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  'In Milestone 1, "nearby" means the donor area text matches '
-                  'the request area'
-                  '${request.area.isEmpty ? '' : ' (${request.area})'}'
-                  '. Availability may be stale — check last updated.',
+                  'Ranked by blood-type compatibility, distance, and '
+                  'availability. Availability may be stale — check last '
+                  'updated.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
