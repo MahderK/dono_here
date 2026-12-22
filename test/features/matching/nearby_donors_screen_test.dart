@@ -129,10 +129,9 @@ void main() {
   Future<ProviderContainer> signedInContainer(String email) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    await container.read(authProvider.notifier).signIn(
-          email: email,
-          password: 'password123',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: email, password: 'password123');
     return container;
   }
 
@@ -202,7 +201,7 @@ void main() {
     expect(find.text('You already responded to this request.'), findsOneWidget);
 
     final responses = await container
-        .read(matchingRepositoryProvider)
+        .read(requestResponseRepositoryProvider)
         .getResponses('request-1');
     expect(responses.map((r) => r.donorId), contains('donor-1'));
   });
@@ -213,19 +212,16 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: 'password123',
-        );
-    await container.read(matchingRepositoryProvider).respondToRequest(
-          requestId: 'request-1',
-          donorId: 'donor-1',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: 'password123');
+    await container
+        .read(requestResponseRepositoryProvider)
+        .respondToRequest(requestId: 'request-1', donorId: 'donor-1');
     await container.read(authProvider.notifier).signOut();
-    await container.read(authProvider.notifier).signIn(
-          email: 'ada@example.com',
-          password: 'password123',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'ada@example.com', password: 'password123');
 
     await tester.pumpWidget(
       screenWith(container, const RequestDetailScreen(requestId: 'request-1')),

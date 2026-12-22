@@ -8,6 +8,7 @@ import 'package:dono_here/domain/models/blood_request.dart';
 import 'package:dono_here/domain/models/donor_profile.dart';
 import 'package:dono_here/domain/models/enums.dart';
 import 'package:dono_here/domain/models/user.dart';
+import 'package:dono_here/data/repositories/in_memory_request_response_repository.dart';
 
 void main() {
   final t0 = DateTime.utc(2026, 1, 1);
@@ -90,7 +91,7 @@ void main() {
 
   test('respondToRequest stores a deterministic response', () async {
     final store = buildStore();
-    final repo = InMemoryMatchingRepository(store);
+    final repo = InMemoryRequestResponseRepository(store);
 
     final response = await repo.respondToRequest(
       requestId: 'r1',
