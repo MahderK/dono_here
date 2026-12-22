@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/local/app_database.dart';
+import '../../data/local/cache_status.dart';
 import '../../data/local/drift_local_cache_service.dart';
 import '../../data/local/local_cache_service.dart';
 import '../../data/local/preferences_service.dart';
@@ -31,3 +32,26 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 final localCacheServiceProvider = Provider<LocalCacheService>(
   (ref) => DriftLocalCacheService(ref.watch(appDatabaseProvider)),
 );
+
+/// Optional cache service used by repository decorators.
+///
+/// Overridden in `main()` (and in cache tests). Remains `null` in plain unit
+/// tests that do not initialize a database plugin.
+final activeLocalCacheProvider = Provider<LocalCacheService?>((ref) => null);
+
+class CacheStatusNotifier extends Notifier<CacheStatus> {
+  @override
+  CacheStatus build() => const CacheStatus.live();
+
+  void update(CacheStatus status) {
+    state = status;
+  }
+}
+
+/// Tracks whether blood request reads are currently serving offline cached data.
+final bloodRequestCacheStatusProvider =
+    NotifierProvider<CacheStatusNotifier, CacheStatus>(CacheStatusNotifier.new);
+
+/// Tracks whether donor reads are currently serving offline cached data.
+final donorCacheStatusProvider =
+    NotifierProvider<CacheStatusNotifier, CacheStatus>(CacheStatusNotifier.new);
