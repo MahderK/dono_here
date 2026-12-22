@@ -165,6 +165,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   static Map<String, dynamic> _userToMap(User user) {
     return {
+      'id': user.id,
       'fullName': user.fullName,
       'email': user.email,
       'phoneNumber': user.phoneNumber,
