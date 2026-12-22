@@ -53,6 +53,8 @@ app.*.map.json
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+*firebase-adminsdk*.json
+service-account*.json
 *.keystore
 key.properties
 .env
