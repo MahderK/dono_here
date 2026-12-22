@@ -1,6 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../data/local/session_store.dart';
 import '../../data/repositories/cached_blood_request_repository.dart';
 import '../../data/repositories/cached_donor_repository.dart';
 import '../../data/repositories/in_memory_auth_repository.dart';
@@ -32,9 +35,27 @@ final inMemoryStoreProvider = Provider<InMemoryStore>((ref) {
   );
 });
 
-final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => InMemoryAuthRepository(ref.watch(inMemoryStoreProvider)),
+/// Session persistence (shared_preferences in production, in-memory in tests).
+final sessionStoreProvider = Provider<SessionStore>((ref) {
+  return InMemorySessionStore();
+});
+
+final firebaseAuthProvider = Provider<fb.FirebaseAuth>(
+  (ref) => fb.FirebaseAuth.instance,
 );
+
+final firestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance,
+);
+
+/// Defaults to the in-memory implementation so tests don't touch Firebase.
+/// `main.dart` overrides this with [FirebaseAuthRepository].
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return InMemoryAuthRepository(
+    ref.watch(inMemoryStoreProvider),
+    sessionStore: ref.watch(sessionStoreProvider),
+  );
+});
 
 final userRepositoryProvider = Provider<UserRepository>(
   (ref) => InMemoryUserRepository(ref.watch(inMemoryStoreProvider)),

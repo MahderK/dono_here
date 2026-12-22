@@ -33,7 +33,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.home,
     refreshListenable: refresh,
     redirect: (context, state) {
-      final isLoggedIn = ref.read(authProvider).user != null;
+      final auth = ref.read(authProvider);
+      // Wait for the persisted-session restore to avoid flashing sign-in on
+      // restart when the user is already signed in.
+      if (!auth.isInitialized) return null;
+
+      final isLoggedIn = auth.user != null;
       final isOnSignIn = state.matchedLocation == AppRoutes.signIn;
 
       if (!isLoggedIn && !isOnSignIn) {
