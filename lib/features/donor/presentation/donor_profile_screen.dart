@@ -16,16 +16,20 @@ class DonorProfileScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Donor Profile')),
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load your profile: $error')),
-        data: (_) => const _ProfileForm(),
+        error: (error, _) => _LoadError(
+          onRetry: () => ref.invalidate(myDonorProfileProvider),
+        ),
+        data: (donor) => _ProfileForm(isNewProfile: donor == null),
       ),
     );
   }
 }
 
 class _ProfileForm extends ConsumerWidget {
-  const _ProfileForm();
+  const _ProfileForm({required this.isNewProfile});
+
+  /// True when the donor has no saved profile yet (the empty state).
+  final bool isNewProfile;
 
   Future<void> _pickDate(BuildContext context, WidgetRef ref) async {
     final notifier = ref.read(donorProfileFormProvider.notifier);
@@ -62,6 +66,7 @@ class _ProfileForm extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (isNewProfile) ...const [_NoProfileYetCard(), SizedBox(height: 16)],
         DropdownButtonFormField<BloodType>(
           initialValue: form.bloodType,
           isExpanded: true,
@@ -141,6 +146,54 @@ class _ProfileForm extends ConsumerWidget {
               : const Text('Save profile'),
         ),
       ],
+    );
+  }
+}
+
+/// Empty state: shown above the form until the donor saves a first profile.
+class _NoProfileYetCard extends StatelessWidget {
+  const _NoProfileYetCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Card(
+      child: ListTile(
+        leading: Icon(Icons.bloodtype_outlined),
+        title: Text('No donor profile yet'),
+        subtitle: Text(
+          'You do not have a donor profile yet. Fill in the form below to '
+          'become a donor.',
+        ),
+      ),
+    );
+  }
+}
+
+/// Error state: a clear message and a Retry button.
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48),
+            const SizedBox(height: 12),
+            const Text(
+              'Could not load your profile. Check your connection and try again.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      ),
     );
   }
 }
