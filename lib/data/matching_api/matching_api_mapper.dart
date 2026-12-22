@@ -1,7 +1,6 @@
-import 'package:dono_here/domain/models/enums.dart';
-
 import '../../domain/models/donor_match.dart';
 import '../../domain/models/donor_profile.dart';
+import '../../domain/models/enums.dart';
 import 'donor_match_dto.dart';
 import 'matching_api_exception.dart';
 
