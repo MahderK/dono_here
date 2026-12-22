@@ -128,3 +128,10 @@
 - **AI assistance:** AI helped audit the 7 data-backed screens, draft shared accessible state widgets (`lib/core/widgets/async_state_views.dart`), replace raw exception strings with friendly messages and retry actions, and add widget tests (`test/core/widgets/async_state_views_test.dart`).
 - **What I changed:** Wired `LoadingStateView`, `ErrorStateView`, and `EmptyStateView` across `matching_requests_view.dart`, `my_requests_screen.dart`, `request_detail_screen.dart`, `nearby_donors_screen.dart`, `donor_profile_screen.dart`, plus submission loading/error polish in `create_request_screen.dart` and `sign_in_screen.dart`.
 - **Verification:** `flutter analyze --fatal-infos` and `flutter test` run on this branch.
+
+### M2 Firestore donor and user data
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI drafted code for the donor/user Firestore layer and the app wiring, and drafted the Firestore adapter interface, the donor and user repositories, the data mappers, and their tests with a fake adapter.
+- **What I changed:** Added the files to our project, resolved the merge conflict, and updated the test to match the team's shared error widget. 
+- **Verification:** `flutter analyze --fatal-infos` finds no issues and `flutter test` passes. 

@@ -10,6 +10,9 @@ import 'core/providers/local_storage_providers.dart';
 import 'core/providers/repository_providers.dart';
 import 'data/local/app_database.dart';
 import 'data/local/drift_local_cache_service.dart';
+import 'data/firestore/firebase_firestore_adapter.dart';
+import 'data/firestore/firestore_donor_repository.dart';
+import 'data/firestore/firestore_user_repository.dart';
 import 'data/local/shared_preferences_session_store.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'firebase_options.dart';
@@ -21,7 +24,13 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final database = AppDatabase();
   final cacheService = DriftLocalCacheService(database);
+  // Keeps a copy of loaded data on the phone, so it is there after a restart
+  // and without a connection.
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: true,
+  );
   final sessionStore = await SharedPreferencesSessionStore.create();
+  final firestore = FirebaseFirestoreAdapter(FirebaseFirestore.instance);
 
   runApp(
     ProviderScope(
@@ -37,6 +46,12 @@ Future<void> main() async {
             sessionStore: ref.watch(sessionStoreProvider),
           );
         }),
+        donorRepositoryProvider.overrideWithValue(
+          FirestoreDonorRepository(firestore),
+        ),
+        userRepositoryProvider.overrideWithValue(
+          FirestoreUserRepository(firestore),
+        ),
       ],
       child: const DonoHereApp(),
     ),
