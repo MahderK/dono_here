@@ -135,3 +135,18 @@
 - **AI assistance:** AI drafted code for the donor/user Firestore layer and the app wiring, and drafted the Firestore adapter interface, the donor and user repositories, the data mappers, and their tests with a fake adapter.
 - **What I changed:** Added the files to our project, resolved the merge conflict, and updated the test to match the team's shared error widget. 
 - **Verification:** `flutter analyze --fatal-infos` finds no issues and `flutter test` passes. 
+
+
+
+
+
+
+
+
+
+### M2: Firestore requests and responses (#32)
+- **Member:** Wangari Dereje
+- **AI-use level:** 2
+- **AI assistance:** AI reviewed the Firestore repositories, adapter, tests and app wiring
+- **What I changed:** Added and integrated the files, applied the open-request fix, and merged teammates' updates.
+- **Verification:** `flutter analyze --fatal-infos` clean; 143 tests passed. Not tested against real Firebase.
