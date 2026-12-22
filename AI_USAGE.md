@@ -110,3 +110,14 @@
 - **I entered no passwords, keys or personal data into an AI tool:** Yes
 - **Signature:** Wangari Dereje
 - **Date:** November 27, 2026
+
+---
+
+## Milestone 2
+
+### M2 data-source map, conventions and REST config
+- **Member:** Mahder Kassaw
+- **AI-use level:** 2
+- **AI assistance:** AI helped draft the story → data-source → interface map, identify the `MatchingRepository` / `RequestResponseRepository` split, correct the analyzer and import-convention changes, and add the REST base-URL config with its test.
+- **What I changed:** Verified the map against #24–#38 and the existing interfaces, applied the `.gitignore` / Flutter SDK / import fixes, added `AppConfig`, the README configuration note, and the PR template, then ran the full checks.
+- **Verification:** `flutter analyze --fatal-infos` is clean and `flutter test` passes (65 tests).
