@@ -1,0 +1,22 @@
+{
+  "matches": [
+    {
+      "donor": {
+        "id": "donor-1",
+        "userId": "user-2",
+        "bloodType": "oPositive",
+        "area": "Bole",
+        "latitude": 9.01,
+        "longitude": 38.76,
+        "isAvailable": true,
+        "isVisible": true,
+        "lastDonation": null,
+        "updatedAt": "2026-04-01T10:00:00.000Z"
+      },
+      "compatibility": "exact",
+      "distanceKm": 1.2,
+      "sameArea": true,
+      "rankScore": 0.98
+    }
+  ]
+}
