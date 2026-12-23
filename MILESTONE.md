@@ -1,4 +1,138 @@
-# Milestone 1 — Dono Here
+# Dono Here — Milestone Reports
+
+# Milestone 2 — Real Data Sources & Local Persistence
+
+**Tag:** `m2` · **Date:** 23 December 2026
+
+## 1. What Is Done / Not Done
+
+### Done
+
+| # | Proposal user story | Implemented data source & evidence |
+|---|---|---|
+| 1 | Register / sign in; session survives restart | **Firebase Auth** + Firestore `users`; `FirebaseAuthRepository` persists the signed-in profile in `SharedPreferencesSessionStore` so the router guard resolves the session after a restart without a network round trip (`lib/data/repositories/firebase_auth_repository.dart`, `lib/main.dart`). |
+| 2 | Donor profile (blood type, area, availability) | **Firestore `donorProfiles`** via `FirestoreDonorRepository`, wrapped in `CachedDonorRepository` (`lib/main.dart` overrides `donorRemoteProvider`). Coordinates are rounded to ~1 km for other users. |
+| 3 | Post a blood request / see my requests | **Firestore `bloodRequests`** via `FirestoreBloodRequestRepository`, wrapped in `CachedBloodRequestRepository` (`firestoreRequestOverrides` overrides `bloodRequestRemoteProvider`, `lib/core/providers/repository_providers.dart` applies the Drift decorator). |
+| 4 | Nearby donors matching the blood type | **REST** `RestMatchingRepository` → bundled `tools/matching_server.dart` (`POST /v1/matching/donors`), with typed error handling and retry UI. |
+| 5 | Donor sees open requests near them, matching their type | **Local Drift cache of open requests + Firestore sync**: `CachedBloodRequestRepository.getOpenRequests()` caches every live read and serves the Drift copy offline; `filterRequestsForDonor` applies the blood-type/area filter. |
+| 6 | Respond to a request | **Firestore `requestResponses`** via `FirestoreRequestResponseRepository`; duplicate responses are prevented. |
+| 7 | Suggest the most suitable donors | **REST** ranked response from `MatchingRepository.findDonorsFor` (same endpoint as story 4; exact compatibility, same area, and shorter haversine distance rank higher). |
+| 8 | Mark a request fulfilled | **Firestore `bloodRequests`** via `saveRequest(request.copyWith(status: RequestStatus.fulfilled))`, which also updates the Drift cache. |
+
+**Local persistence (active in `main.dart`, not bypassed):**
+- `SharedPreferencesSessionStore` for the signed-in session, plus Firestore offline persistence (`Settings(persistenceEnabled: true)`).
+- `AppDatabase` (Drift) + `DriftLocalCacheService` wrapped around the Firestore donor and blood-request repositories by `CachedDonorRepository` and `CachedBloodRequestRepository`. Remote reads/writes populate SQLite; when Firestore is unreachable, the cached copy is returned and `StaleCacheBanner` announces "Offline — showing cached data saved <date>" via `bloodRequestCacheStatusProvider` / `donorCacheStatusProvider`.
+
+**Docs & reproducibility:**
+- `README.md` documents Firebase setup and how to start the included matching server (`dart run tools/matching_server.dart --port 8080`), verify `/health`, call `POST /v1/matching/donors`, and point the app at it with `--dart-define=MATCHING_API_BASE_URL`.
+- `RELEASE.md`, `PRIVACY.md`, `ACCESSIBILITY.md` contain honest first-pass checklists (`#37`); `AI_USAGE.md` records M2 AI assistance per member.
+
+### Not Done (carried into the final milestone)
+
+- Final release polish from `RELEASE.md`: custom launcher icon, custom splash screen, finalized application ID, dev/prod flavors, dark theme, Amharic localization, full TalkBack / 200% text-scale device audit, signed release build, and deployment.
+- Push notifications and AI smart notifications (proposed for the final milestone; Cloud Functions require the paid Blaze plan).
+- Physical-device re-check of the newly wired Drift cache across a full app restart (the previous device check in section 5 was recorded before the cache decorators were connected to Firestore; automated proof is in `test/core/providers/`).
+
+### Data-source map (frozen in #25)
+
+| # | M2 user story | Primary source | Repository interface → methods | Owner | Work |
+|---|---|---|---|---|---|
+| 1 | Register / sign in; session survives restart | **Firebase** (Auth) | `AuthRepository` → `currentUser`, `signIn`, `register`, `signOut`; `UserRepository` → `getUser`, `saveUser`; `SessionStore` → `readUserId`, `writeUserId`, `clear` | Siham | #30, #31 |
+| 2 | Donor profile (blood type, area, availability) | **Firebase** (Firestore `donorProfiles`) | `DonorRepository` → `getDonorProfile`, `getByUserId`, `getAvailableDonors`, `saveDonorProfile`; cached by `LocalCache` | Liya | #33 |
+| 3 | Post a blood request / see my requests | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository` → `saveRequest`, `getRequest`, `getRequestsByRequester`, `getOpenRequests`; cached by `LocalCache` | Wangari | #32 |
+| 4 | Nearby donors matching the blood type | **REST** | `MatchingRepository.findDonorsFor(request)` — ranked best match first | Mahder | #28, #29 |
+| 5 | Donor sees open requests near them, matching their type | **Local** (Drift cache of open requests; Firestore sync) | `BloodRequestRepository.getOpenRequests` + `LocalCache` → `readOpenRequests`, `writeOpenRequests`; client-side type/area filter | Maedot | #26, #27 |
+| 6 | Respond to a request | **Firebase** (Firestore `requestResponses`) | `RequestResponseRepository` → `getResponses(requestId)`, `respondToRequest({requestId, donorId})` | Wangari | #32 |
+| 7 | Suggest the most suitable donors | **REST** | `MatchingRepository.findDonorsFor(request)` (same ranked response; no separate method) | Mahder | #28, #29 |
+| 8 | Mark a request fulfilled | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository.saveRequest(request.copyWith(status: fulfilled))` | Wangari | #32 |
+
+---
+
+## 2. Team Contributions & Pull Requests
+
+20 pull requests were merged after the `m1` tag (#39–#58), with 0 unreviewed merges; all 5 members authored and reviewed PRs.
+
+| Member | GitHub | PRs authored (Milestone 2) | PRs reviewed |
+|---|---|---|---|
+| **Mahder Kassaw** | `MahderK` | [#39](https://github.com/MahderK/dono_here/pull/39), [#40](https://github.com/MahderK/dono_here/pull/40), [#41](https://github.com/MahderK/dono_here/pull/41), [#49](https://github.com/MahderK/dono_here/pull/49), [#51](https://github.com/MahderK/dono_here/pull/51) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Maedot Berhanu** | `Maedotbbb` | [#45](https://github.com/MahderK/dono_here/pull/45), [#46](https://github.com/MahderK/dono_here/pull/46), [#47](https://github.com/MahderK/dono_here/pull/47), [#52](https://github.com/MahderK/dono_here/pull/52), [#56](https://github.com/MahderK/dono_here/pull/56), [#57](https://github.com/MahderK/dono_here/pull/57), [#58](https://github.com/MahderK/dono_here/pull/58) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Liya Belay** | `LeaBelay` | [#42](https://github.com/MahderK/dono_here/pull/42), [#53](https://github.com/MahderK/dono_here/pull/53), [#54](https://github.com/MahderK/dono_here/pull/54) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Wangari Dereje** | `Wangari` | [#43](https://github.com/MahderK/dono_here/pull/43), [#50](https://github.com/MahderK/dono_here/pull/50), [#55](https://github.com/MahderK/dono_here/pull/55) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Siham Tewekel** | `siham-collab` | [#44](https://github.com/MahderK/dono_here/pull/44), [#48](https://github.com/MahderK/dono_here/pull/48), [#58](https://github.com/MahderK/dono_here/pull/58) | Reviewed teammates' PRs; no PR merged without a review comment |
+
+### Individual Contributions
+
+- **Mahder Kassaw:** Froze the M2 story → data-source → interface map and `MatchingRepository` / `RequestResponseRepository` split (#39), defined the `POST /v1/matching/donors` DTO/mapper/typed exceptions (#40), added `AppConfig.matchingApiBaseUrl` and `RestMatchingRepository` with tests (#49, #51), initialized Firebase in `main.dart`, persisted Firebase sessions, and implemented the bundled REST matching server (`tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`) and its HTTP tests.
+- **Maedot Berhanu:** Built the Drift `AppDatabase` and `DriftLocalCacheService` plus `SharedPreferencesService` foundation (#45), added `CachedBloodRequestRepository` / `CachedDonorRepository` and `StaleCacheBanner` (#46), replaced raw exception strings with shared accessible loading/error/empty states (#47), wrote the first-pass `RELEASE.md` / `PRIVACY.md` / `ACCESSIBILITY.md` checklists (#52), fixed the missing `'id': user.id` in the Firestore user map (#56), connected the cache decorators to the Firestore remotes in `main.dart` / `firestore_request_overrides.dart`, and updated `MILESTONE.md`.
+- **Liya Belay:** Implemented `FirestoreAdapter`, donor-profile and user mappers, `FirestoreDonorRepository`, `FirestoreUserRepository`, and their fake-adapter tests (#42, #53, #54), and connected the donor profile screen to Cloud Firestore with retry/empty states.
+- **Wangari Dereje:** Introduced `RequestResponseRepository` (#43), implemented `FirestoreBloodRequestRepository`, `FirestoreRequestResponseRepository`, `FirebaseFirestoreAdapter`, request mappers and tests (#50), and wired Firestore requests and responses into the running app (#55).
+- **Siham Tewekel:** Wrote the TA-ready setup README and aligned the Dart/Flutter SDK constraints (#44), authored `firestore.rules`, `firestore.indexes.json`, and Firebase project setup (#48), and contributed to the M2 `AI_USAGE.md` entries (#58).
+
+---
+
+## 3. Group Self-Score (Mini-Rubric)
+
+| Criterion | Max | Self-Score | Evidence |
+|---|---|---|---|
+| Local persistence (session + offline lists survive restart) | 2 | 2 | `SharedPreferencesSessionStore` + Firebase Auth session; Drift `AppDatabase` wired into `main.dart` via `CachedDonorRepository` / `CachedBloodRequestRepository` around the Firestore remotes, with `StaleCacheBanner` offline status; unit tests in `test/core/providers/`, `test/data/repositories/cached_repositories_test.dart`, `test/data/local/`. |
+| Data sources (Firebase + runnable REST service) | 2 | 2 | Firebase Auth and Firestore `users`, `donorProfiles`, `bloodRequests`, `requestResponses` with committed security rules; bundled runnable matching server in `tools/` consumed by `RestMatchingRepository`, verified end to end in `test/tools/matching_server_test.dart`. |
+| Tests, analyzer, and coverage | 2 | 2 | `flutter analyze --fatal-infos`: no issues; `flutter test`: 161 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.0% including them). |
+| README / setup reproducibility | 1 | 1 | `README.md` gives Flutter prerequisites, Firebase setup, exact commands to start and curl the included matching server, `--dart-define` instructions for emulator/desktop/LAN/deployed, and error behavior. |
+| Individual oral check (recorded per member) | 3 | *(Pending TA)* | Assessed individually by the TA; individual check postponed to the lab. |
+
+**Group Deliverable Self-Score:** 7 / 7 *(+ 3 points pending individual oral check)*
+
+---
+
+## 4. One Thing We Will Change Before Final Submission
+
+Finish the open release checks in `RELEASE.md` and `ACCESSIBILITY.md` (custom launcher icon, splash screen, final application ID, dark theme, localization, and on-device TalkBack/font-scale audit), and perform a final physical-device restart check with the now-wired Drift cache before creating the final submission tag.
+
+---
+
+## 5. Verification Output
+
+### `flutter analyze --fatal-infos`
+```text
+Analyzing dono_here...
+No issues found!
+```
+
+### `flutter test`
+```text
+00:50 +161: All tests passed!
+```
+
+### Coverage command and figure
+```bash
+flutter test --coverage
+```
+Line coverage from `coverage/lcov.info`: **79.9% excluding generated files** (`*.g.dart`, `*.freezed.dart`: 1412/1767 lines), **63.0% including generated files** (1696/2694 lines).
+
+### Matching server smoke check
+```bash
+dart run tools/matching_server.dart --port 8080
+curl http://localhost:8080/health
+# {"status":"ok","service":"dono-here-matching","donors":7}
+```
+`flutter test test/tools/matching_server_test.dart` binds a real `HttpServer` and calls it through `RestMatchingRepository` (health, ranked matches, and structured 400 errors).
+
+### Manual restart check (Issue #27)
+
+- **Device:** Samsung SM A065F (`android-arm64`, Android 16 / API 36), tested on 2026-12-23 on branch `fix/firebase-auth-user-id` (with PR #56 `'id': user.id` fix, Firebase Email/Password Auth enabled, and `firestore.rules` published).
+- **Steps performed:**
+  1. Registered a new Firebase Auth account and confirmed login succeeded.
+  2. Created a blood request (`Test Hospital`, area `Bole`, blood type `O+`, `1` unit, `medium` urgency) and confirmed it appeared in **My Requests**.
+  3. Fully closed the app from Android Recent Apps and reopened it.
+- **Observed result at that time:**
+  - **Session persisted:** user remained signed in after relaunch (via Firebase Auth + `SharedPreferencesSessionStore`).
+  - **Blood request not persisted on live screen then:** the newly created request was no longer listed after reopening because `lib/core/providers/repository_providers.dart` wrapped `InMemoryBloodRequestRepository` at that commit.
+- **Fix and automated proof for the `m2` tag:** `main.dart` now overrides `donorRemoteProvider` with `FirestoreDonorRepository` and `firestoreRequestOverrides` overrides `bloodRequestRemoteProvider` with `FirestoreBloodRequestRepository`; `repository_providers.dart` wraps both in the `Cached*Repository` decorators backed by Drift. `test/core/providers/firestore_request_overrides_test.dart` and `test/core/providers/repository_providers_test.dart` verify that saving through those providers writes to both Firestore (fake adapter) and Drift, and that an offline remote falls back to the cached data with `CacheStatus.offline`. A repeat physical-device restart check with this wiring is listed under **Not Done** above.
+
+---
+---
+
+# Milestone 1 — Dono Here *(archived, tag `m1`)*
 
 ## 1. What Is Done / Not Done
 
@@ -15,7 +149,7 @@
 - **T9 — Documentation:** `MILESTONE.md` and `AI_USAGE.md` completed.
 
 ### Not Done
-- None for Milestone 1 scope. (Persistent backend/Firebase integration, real GPS distance calculation, and push notifications are planned for Milestone 2.)
+- None for Milestone 1 scope. (Persistent backend/Firebase integration, real GPS distance calculation, and push notifications were planned for Milestone 2.)
 
 ---
 
@@ -39,100 +173,35 @@
 
 ---
 
-## 3. Group Self-Score (Mini-Rubric)
+## 3. Group Self-Score (Milestone 1)
 
 | Criterion | Max | Self-Score | Evidence |
 |---|---|---|---|
-| All proposed screens present and navigable | 3 | 3 | All 7 proposal screens (`/sign-in`, `/home`, `/profile`, `/my-requests`, `/requests/new`, `/requests/:id`, `/requests/:id/donors`) are wired in `go_router` with `StatefulShellRoute.indexedStack` bottom navigation and `:id` path parameters (PR #14, #16–#22). |
-| Feature-first structure; state in providers, not widgets | 2 | 2 | The codebase follows `lib/core` and `lib/features/<feature>/{domain,data,presentation}`, with `freezed` models, abstract in-memory repositories, and all application state managed in Riverpod providers (PR #13, #15–#22). |
-| Tests present; analyser and tests clean in the pasted output | 1 | 1 | Unit and widget tests cover repositories, providers, and UI flows, and both `flutter analyze --fatal-infos` and `flutter test` pass cleanly in the pasted output below (PR #15, #18–#22). |
-| Repository hygiene: branches, pull requests, readable history | 1 | 1 | All work was developed on dedicated feature branches, reviewed by teammates, and merged via pull requests (#13–#22) with clear commit messages and no direct commits to `main`. |
-| Individual oral check (recorded per member) | 3 | *(Pending TA)* | To be assessed individually by the TA in the lab following the Milestone 1 deadline. |
+| All proposed screens present and navigable | 3 | 3 | All 7 proposal screens wired in `go_router` with `StatefulShellRoute.indexedStack` bottom navigation and `:id` path parameters (PR #14, #16–#22). |
+| Feature-first structure; state in providers, not widgets | 2 | 2 | `lib/core` and `lib/features/<feature>/{domain,data,presentation}`, with `freezed` models, abstract in-memory repositories, and Riverpod providers (PR #13, #15–#22). |
+| Tests present; analyser and tests clean | 1 | 1 | Unit and widget tests cover repositories, providers, and UI flows; `flutter analyze --fatal-infos` and `flutter test` pass (PR #15, #18–#22). |
+| Repository hygiene: branches, pull requests, readable history | 1 | 1 | Feature branches, reviewed by teammates, merged via PRs (#13–#22). |
+| Individual oral check (recorded per member) | 3 | *(Pending TA)* | Assessed individually by the TA in the lab following Milestone 1. |
 
-**Group Deliverable Self-Score:** 7 / 7 *(+ 3 points pending individual oral check)*
-
----
-
-## 4. One Thing We Will Change Before Milestone 2
-
-Write unit and widget tests alongside each feature PR and align on `.gitignore` and Flutter SDK/import conventions upfront so every branch stays clean and passes `flutter analyze --fatal-infos` before review.
+**Milestone 1 Group Deliverable Self-Score:** 7 / 7 *(+ 3 points pending individual oral check)*
 
 ---
 
-## 5. Verification Output
+## 4. One Thing We Changed Before Milestone 2
+
+Wrote unit and widget tests alongside each feature PR and aligned on `.gitignore` and Flutter SDK/import conventions upfront so every branch stayed clean and passed `flutter analyze --fatal-infos` before review.
+
+---
+
+## 5. Verification Output (Milestone 1)
 
 ### `flutter analyze --fatal-infos`
 ```text
-Analyzing dono_here...                                                  
+Analyzing dono_here...
 No issues found! (ran in 5.2s)
 ```
 
 ### `flutter test`
 ```text
-00:24 +65: All tests passed!     
-
+00:24 +65: All tests passed!
 ```
-
----
-
-## Milestone 2 — Frozen data-source map
-
-_Frozen for [#25](https://github.com/MahderK/dono_here/issues/25) on 2026-12-13. One primary source per story; the local cache is secondary unless listed as primary._
-
-| # | M2 user story | Primary source | Repository interface → methods | Owner | Work |
-|---|---|---|---|---|---|
-| 1 | Register / sign in; session survives restart | **Firebase** (Auth) | `AuthRepository` → `currentUser`, `signIn`, `register`, `signOut`; `UserRepository` → `getUser`, `saveUser`; `SessionStore` → `readUserId`, `writeUserId`, `clear` | Siham | #30, #31 |
-| 2 | Donor profile (blood type, area, availability) | **Firebase** (Firestore `donorProfiles`) | `DonorRepository` → `getDonorProfile`, `getByUserId`, `getAvailableDonors`, `saveDonorProfile`; cached by `LocalCache` | Liya | #33 |
-| 3 | Post a blood request / see my requests | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository` → `saveRequest`, `getRequest`, `getRequestsByRequester`, `getOpenRequests`; cached by `LocalCache` | Wangari | #32 |
-| 4 | Nearby donors matching the blood type | **REST** | `MatchingRepository.findDonorsFor(request)` — ranked best match first | Mahder | #28, #29 |
-| 5 | Donor sees open requests near them, matching their type | **Local** (Drift cache of open requests; Firestore sync) | `BloodRequestRepository.getOpenRequests` + `LocalCache` → `readOpenRequests`, `writeOpenRequests`; client-side type/area filter | Maedot | #26, #27 |
-| 6 | Respond to a request | **Firebase** (Firestore `requestResponses`) | `RequestResponseRepository` → `getResponses(requestId)`, `respondToRequest({requestId, donorId})` | Wangari | #32 |
-| 7 | Suggest the most suitable donors | **REST** | `MatchingRepository.findDonorsFor(request)` (same ranked response; no separate method) | Mahder | #28, #29 |
-| 8 | Mark a request fulfilled | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository.saveRequest(request.copyWith(status: fulfilled))` | Wangari | #32 |
-
-### Interface changes frozen for M2
-
-- Split `MatchingRepository` into REST-only matching and a separate Firestore response repository, because story 6 is Firebase while stories 4 and 7 are REST:
-
-```dart
-abstract interface class MatchingRepository {
-  Future<List<DonorProfile>> findDonorsFor(BloodRequest request);
-}
-
-abstract interface class RequestResponseRepository {
-  Future<List<RequestResponse>> getResponses(String requestId);
-  Future<RequestResponse> respondToRequest({
-    required String requestId,
-    required String donorId,
-  });
-}
-```
-
-- `AuthRepository`, `DonorRepository`, `UserRepository`, and `BloodRequestRepository` keep their current signatures. `saveRequest` remains the create **and** status-update path; no `updateStatus` method is needed.
-- `SessionStore` (#31) and `LocalCache` (#26/#27) are the only new infrastructure interfaces. Screens must not touch Drift, shared_preferences, Firebase, or `http` directly.
-- The in-memory implementations, providers, and tests for the `MatchingRepository` / `RequestResponseRepository` split are updated in #29 and #32.
-
-### Owners and reviews
-
-Owners match #24, and no member owns two primary data-source types: Mahder = REST; Siham = Firebase Auth + session; Wangari = Firestore requests/responses; Liya = Firestore donors/users; Maedot = local persistence + UI states. The #24 review matrix applies, and every PR needs a real review comment, not just an approval.
-
-### Setup decisions and open items
-
-- **REST base URL:** read from `--dart-define=MATCHING_API_BASE_URL` through `AppConfig.matchingApiBaseUrl`; the default is `http://10.0.2.2:8080` for the Android emulator (`http://localhost:8080` for iOS/desktop). The endpoint contract is specified in #28.
-- **Firebase project:** still to be created by Siham in #30 on the free Spark plan (Auth + Cloud Firestore only). The project ID, FlutterFire config, and rules will be recorded there.
-- **Authored issues / reviews:** all M2 issues were opened by Mahder. If “authored issue” is literal, Siham, Wangari, Liya, and Maedot each need to open one issue. M2 review evidence is collected as PRs merge and is checked in #38.
-
-
-
-### Manual restart check (Issue #27)
-
-- **Device:** Samsung SM A065F (`android-arm64`, Android 16 / API 36), tested on 2026-12-23 on branch `fix/firebase-auth-user-id` (with PR #56 `'id': user.id` fix, Firebase Email/Password Auth enabled, and `firestore.rules` published).
-- **Steps performed:**
-  1. Registered a new Firebase Auth account and confirmed login succeeded.
-  2. Created a blood request (`Test Hospital`, area `Bole`, blood type `O+`, `1` unit, `medium` urgency) and confirmed it appeared in **My Requests**.
-  3. Fully closed the app from Android Recent Apps and reopened it.
-- **Observed result:**
-  - **Session persisted:** user remained signed in after relaunch (via Firebase Auth + `SharedPreferencesSessionStore`).
-  - **Blood request not persisted on live screen:** the newly created request was no longer listed after reopening because `lib/core/providers/repository_providers.dart` still wraps `InMemoryBloodRequestRepository` (not the Firestore repos from #42/#50 yet).
-- **Automated cache proof:** `test/data/repositories/cached_repositories_test.dart` verifies that saving a request writes to Drift SQLite (`AppDatabase.inMemory()`), survives recreating the repository against an offline remote, and sets `CacheStatus.offline` with `cachedAt`. Once Firestore repositories are wired into `repository_providers.dart`, the same `Cached*Repository` decorators persist remote reads/writes across full app restarts.
-

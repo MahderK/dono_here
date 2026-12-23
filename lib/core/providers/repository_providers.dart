@@ -61,8 +61,20 @@ final userRepositoryProvider = Provider<UserRepository>(
   (ref) => InMemoryUserRepository(ref.watch(inMemoryStoreProvider)),
 );
 
+/// Remote donor source; `main.dart` overrides this with Firestore.
+final donorRemoteProvider = Provider<DonorRepository>(
+  (ref) => InMemoryDonorRepository(ref.watch(inMemoryStoreProvider)),
+);
+
+/// Remote blood-request source; `main.dart` overrides this with Firestore.
+final bloodRequestRemoteProvider = Provider<BloodRequestRepository>(
+  (ref) => InMemoryBloodRequestRepository(ref.watch(inMemoryStoreProvider)),
+);
+
+/// Exposes the remote wrapped in the Drift read-through cache whenever
+/// [activeLocalCacheProvider] is set (as it is in `main.dart`).
 final donorRepositoryProvider = Provider<DonorRepository>((ref) {
-  final remote = InMemoryDonorRepository(ref.watch(inMemoryStoreProvider));
+  final remote = ref.watch(donorRemoteProvider);
   final cache = ref.watch(activeLocalCacheProvider);
   if (cache == null) return remote;
   return CachedDonorRepository(
@@ -73,9 +85,7 @@ final donorRepositoryProvider = Provider<DonorRepository>((ref) {
 });
 
 final bloodRequestRepositoryProvider = Provider<BloodRequestRepository>((ref) {
-  final remote = InMemoryBloodRequestRepository(
-    ref.watch(inMemoryStoreProvider),
-  );
+  final remote = ref.watch(bloodRequestRemoteProvider);
   final cache = ref.watch(activeLocalCacheProvider);
   if (cache == null) return remote;
   return CachedBloodRequestRepository(
