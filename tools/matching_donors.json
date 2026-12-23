@@ -1,0 +1,86 @@
+[
+  {
+    "id": "donor-1",
+    "userId": "user-2",
+    "area": "Bole",
+    "bloodType": "oPositive",
+    "latitude": 9.0108,
+    "longitude": 38.7612,
+    "isAvailable": true,
+    "isVisible": true,
+    "lastDonation": "2025-06-01T00:00:00.000Z",
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  },
+  {
+    "id": "donor-2",
+    "userId": "user-3",
+    "area": "Piassa",
+    "bloodType": "aPositive",
+    "latitude": 9.032,
+    "longitude": 38.75,
+    "isAvailable": true,
+    "isVisible": true,
+    "lastDonation": null,
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  },
+  {
+    "id": "donor-3",
+    "userId": "user-4",
+    "area": "Kazanchis",
+    "bloodType": "oNegative",
+    "latitude": 9.033,
+    "longitude": 38.757,
+    "isAvailable": true,
+    "isVisible": true,
+    "lastDonation": null,
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  },
+  {
+    "id": "donor-4",
+    "userId": "user-5",
+    "area": "Bole",
+    "bloodType": "oPositive",
+    "latitude": 9.015,
+    "longitude": 38.765,
+    "isAvailable": true,
+    "isVisible": true,
+    "lastDonation": null,
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  },
+  {
+    "id": "donor-5",
+    "userId": "user-6",
+    "area": "Bole",
+    "bloodType": "oPositive",
+    "latitude": 9.01,
+    "longitude": 38.762,
+    "isAvailable": false,
+    "isVisible": true,
+    "lastDonation": null,
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  },
+  {
+    "id": "donor-6",
+    "userId": "user-7",
+    "area": "Bole",
+    "bloodType": "bPositive",
+    "latitude": 9.01,
+    "longitude": 38.762,
+    "isAvailable": true,
+    "isVisible": true,
+    "lastDonation": null,
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  },
+  {
+    "id": "donor-7",
+    "userId": "user-8",
+    "area": "Saris",
+    "bloodType": "aNegative",
+    "latitude": 9.02,
+    "longitude": 38.78,
+    "isAvailable": true,
+    "isVisible": true,
+    "lastDonation": null,
+    "updatedAt": "2026-01-10T00:00:00.000Z"
+  }
+]

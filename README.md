@@ -53,7 +53,7 @@ flutter test
 
 ### Demo / Test Accounts
 
-By default, `lib/core/providers/repository_providers.dart` wires seeded in-memory repositories (`SeedData.sample()`), so you can run and explore the full app immediately without external credentials.
+`lib/main.dart` wires Firebase Auth + Cloud Firestore, the Drift local cache, and the REST matching service. `lib/core/providers/repository_providers.dart` defaults to seeded in-memory repositories (`SeedData.sample()`) so unit/widget tests run without Firebase, and `main.dart` overrides the remote sources at startup.
 
 Sign in on the **Sign In** screen with any of these seeded accounts (password for all: `password123`):
 
@@ -100,7 +100,45 @@ This project uses only free-tier Firebase services (Spark plan, no payment card 
 
 ## Matching Service (REST) Setup
 
-The matching service base URL is configured at build/run time with `--dart-define=MATCHING_API_BASE_URL=...` (read by `AppConfig.matchingApiBaseUrl` in `lib/core/config/app_config.dart`).
+A runnable matching service is included in this repository under `tools/`:
+
+- `tools/matching_server.dart` — pure Dart HTTP server (no extra packages or credentials required)
+- `tools/matching_service.dart` — blood-type compatibility and rank scoring
+- `tools/matching_donors.json` — sample donor records (seeded from `SeedData.sample()`, plus extra compatible/incompatible and unavailable donors)
+
+### 1. Start the service
+
+From the repository root, run:
+
+```bash
+dart run tools/matching_server.dart --port 8080
+```
+
+Optional flags: `--host <address>` (default `0.0.0.0`), `--donors <path>`, `--help`.
+Verify it is listening with:
+
+```bash
+curl http://localhost:8080/health
+# {"status":"ok","service":"dono-here-matching","donors":7}
+```
+
+### 2. Endpoint contract (`POST /v1/matching/donors`)
+
+`RestMatchingRepository` (`lib/data/repositories/rest_matching_repository.dart`) posts the request JSON defined in `lib/data/matching_api/matching_donors_request_dto.dart` and expects `{"matches": [...]}` where each match has `donor`, `compatibility`, `distanceKm`, `sameArea`, and `rankScore`, ordered best match first. Errors use `{"error": {"code": "...", "message": "..."}}`.
+
+Try it directly:
+
+```bash
+curl -X POST http://localhost:8080/v1/matching/donors \
+  -H 'Content-Type: application/json' \
+  -d '{"request":{"id":"request-1","requesterId":"user-1","bloodTypeNeeded":"oPositive","unitsNeeded":2,"hospital":"Tikur Anbessa","area":"Bole","latitude":9.015,"longitude":38.76,"urgency":"critical","status":"open","createdAt":"2026-04-01T09:30:00.000Z"},"limit":20}'
+```
+
+Matching only returns donors who are `isAvailable: true` and `isVisible: true` with a red-cell-compatible blood type; exact matches, the same area, and shorter haversine distance rank higher. Edit `tools/matching_donors.json` to demo different areas or blood types. Run `flutter test test/tools/matching_server_test.dart` to verify the server and `RestMatchingRepository` end to end over HTTP.
+
+### 3. Point the app at the service
+
+The base URL is read at build/run time by `AppConfig.matchingApiBaseUrl` (`lib/core/config/app_config.dart`); default is `http://10.0.2.2:8080`.
 
 - **Android Emulator (default):**
   ```bash
@@ -110,16 +148,18 @@ The matching service base URL is configured at build/run time with `--dart-defin
   ```bash
   flutter run --dart-define=MATCHING_API_BASE_URL=http://localhost:8080
   ```
+- **Physical device on the same LAN:**
+  ```bash
+  flutter run --dart-define=MATCHING_API_BASE_URL=http://<your-machine-lan-ip>:8080
+  ```
 - **Deployed service:**
   ```bash
   flutter run --dart-define=MATCHING_API_BASE_URL=https://your-matching-service.example.com
   ```
 
-### Running & Unavailability Behavior
+### Unavailability Behavior
 
-- Start your matching service locally on port `8080` (or pass a deployed URL via `--dart-define`).
-- If the REST matching service is unavailable or times out, the matching API layer (`lib/data/matching_api/matching_api_exception.dart`) maps network, timeout, HTTP, and malformed-payload errors into typed exceptions with user-facing messages (e.g., *"Could not connect to the matching service. Check your connection and try again."*) instead of crashing.
-- While `lib/core/providers/repository_providers.dart` uses `InMemoryMatchingRepository`, donor matching continues to work offline against the seeded data.
+If the REST matching service is unavailable or times out, `lib/data/matching_api/matching_api_exception.dart` maps network, timeout, HTTP, and malformed-payload errors into typed exceptions with user-facing messages (e.g., *"Could not connect to the matching service. Check your connection and try again."*) and the matching screen shows a retry action. Donor profiles and blood requests remain available offline through the Drift cache (`CachedDonorRepository` and `CachedBloodRequestRepository`), with an "Offline — showing cached data" banner when serving stale data.
 
 ## Repository Layout
 
@@ -138,15 +178,18 @@ lib/
     models/                 # Freezed domain models (User, DonorProfile, BloodRequest, RequestResponse, DonorMatch)
     repositories/           # Abstract repository interfaces
   data/
+    firestore/              # Firestore adapter, repositories, and mappers
+    local/                  # Drift database, local cache service, session store
     matching_api/           # REST DTOs, mapper, and typed exceptions
-    repositories/           # In-memory repository implementations
-    seed/                   # SeedData.sample() demo data
+    repositories/           # In-memory, Firebase Auth, REST, and Cached* repositories
+    seed/                   # SeedData.sample() demo/test data
   features/
     auth/                   # Sign In / Register screen & auth providers
     donor/                  # Donor profile, matching requests, respond flow
     matching/               # Nearby donors screen & matching providers
     requests/               # Home, Create Request, My Requests, Request Detail
-test/                       # Unit and widget tests
+tools/                      # Runnable local REST matching server and donor JSON
+test/                       # Unit, widget, and matching-server HTTP tests
 ```
 
 ## Troubleshooting

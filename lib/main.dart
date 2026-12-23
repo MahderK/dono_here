@@ -48,7 +48,9 @@ Future<void> main() async {
             sessionStore: ref.watch(sessionStoreProvider),
           );
         }),
-        donorRepositoryProvider.overrideWithValue(
+        // Override the remote, not the cached repository, so the Drift cache
+        // decorators above stay active in the running app.
+        donorRemoteProvider.overrideWithValue(
           FirestoreDonorRepository(firestore),
         ),
         userRepositoryProvider.overrideWithValue(
