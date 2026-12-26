@@ -1,10 +1,42 @@
 /// Build-time application configuration.
-///
-/// Override the matching service URL when running or building:
-/// `flutter run --dart-define=MATCHING_API_BASE_URL=https://example.com`
 abstract final class AppConfig {
-  static const String matchingApiBaseUrl = String.fromEnvironment(
-    'MATCHING_API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+  static const bool useFirebaseEmulator =
+      String.fromEnvironment('USE_FIREBASE_EMULATOR') == 'true';
+
+  static const String firebaseEmulatorHost = String.fromEnvironment(
+    'FIREBASE_EMULATOR_HOST',
+    defaultValue: '10.0.2.2',
   );
+
+  static int get firebaseAuthEmulatorPort =>
+      int.tryParse(
+        const String.fromEnvironment(
+          'FIREBASE_AUTH_EMULATOR_PORT',
+          defaultValue: '9099',
+        ),
+      ) ??
+      9099;
+
+  static int get firebaseFirestoreEmulatorPort =>
+      int.tryParse(
+        const String.fromEnvironment(
+          'FIREBASE_FIRESTORE_EMULATOR_PORT',
+          defaultValue: '8080',
+        ),
+      ) ??
+      8080;
+
+  static const String _matchingApiBaseUrlOverride = String.fromEnvironment(
+    'MATCHING_API_BASE_URL',
+  );
+
+  static String get matchingApiBaseUrl {
+    if (_matchingApiBaseUrlOverride.isNotEmpty) {
+      return _matchingApiBaseUrlOverride;
+    }
+    // With the Firestore emulator on 8080, the bundled REST service uses 8081.
+    return useFirebaseEmulator
+        ? 'http://10.0.2.2:8081'
+        : 'http://10.0.2.2:8080';
+  }
 }

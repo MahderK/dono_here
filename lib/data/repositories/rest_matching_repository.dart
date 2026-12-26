@@ -20,10 +20,10 @@ import '../matching_api/matching_donors_request_dto.dart';
 class RestMatchingRepository implements MatchingRepository {
   RestMatchingRepository({
     required this.client,
-    this.baseUrl = AppConfig.matchingApiBaseUrl,
+    String? baseUrl,
     this.timeout = const Duration(seconds: 10),
     this.mapper = const MatchingApiMapper(),
-  });
+  }) : baseUrl = baseUrl ?? AppConfig.matchingApiBaseUrl;
 
   final http.Client client;
   final String baseUrl;

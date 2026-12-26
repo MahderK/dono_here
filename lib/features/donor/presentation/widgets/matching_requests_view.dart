@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/providers/local_storage_providers.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/utils/enum_labels.dart';
 import '../../../../core/widgets/async_state_views.dart';
+import '../../../../core/widgets/stale_cache_banner.dart';
 import '../providers/donor_profile_providers.dart';
 import '../providers/matching_requests_providers.dart';
 import 'complete_profile_prompt.dart';
@@ -19,18 +21,26 @@ class MatchingRequestsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myDonorProfileProvider);
 
-    return profile.when(
-      loading: () => const LoadingStateView(label: 'Loading your profile...'),
-      error: (_, _) => ErrorStateView(
-        message: 'Could not load your profile. Please try again.',
-        onRetry: () => ref.invalidate(myDonorProfileProvider),
-      ),
-      data: (donor) => donor == null
-          ? const Padding(
-              padding: EdgeInsets.all(16),
-              child: Center(child: CompleteProfilePrompt()),
-            )
-          : const _MatchingList(),
+    return Column(
+      children: [
+        StaleCacheBanner(status: ref.watch(donorCacheStatusProvider)),
+        Expanded(
+          child: profile.when(
+            loading: () =>
+                const LoadingStateView(label: 'Loading your profile...'),
+            error: (_, _) => ErrorStateView(
+              message: 'Could not load your profile. Please try again.',
+              onRetry: () => ref.invalidate(myDonorProfileProvider),
+            ),
+            data: (donor) => donor == null
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CompleteProfilePrompt()),
+                  )
+                : const _MatchingList(),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -59,8 +69,7 @@ class _MatchingList extends ConsumerWidget {
                   SizedBox(height: 100),
                   EmptyStateView(
                     icon: Icons.bloodtype_outlined,
-                    message:
-                        'No open requests match your blood type right now.\nPull down to refresh.',
+                    message: 'No open requests match your blood type right now.\nPull down to refresh.',
                   ),
                 ],
               )
@@ -87,9 +96,8 @@ class _MatchingList extends ConsumerWidget {
                       trailing: item.hasResponded
                           ? const Chip(label: Text('Responded'))
                           : const Icon(Icons.chevron_right),
-                      onTap: () => context.push(
-                        AppRoutes.requestDetailPath(request.id),
-                      ),
+                      onTap: () =>
+                          context.push(AppRoutes.requestDetailPath(request.id)),
                     ),
                   );
                 },
