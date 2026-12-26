@@ -23,7 +23,7 @@ Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 ## Quality
 - [x] Static analysis clean (`flutter analyze --fatal-infos`) — **Pass:** 0 issues reported on `main` / PR branches.
 - [x] Automated tests pass (`flutter test`) — **Pass:** unit and widget tests cover domain models, Firestore repositories/mappers, REST matching contract, local cache (PR #45), and UI state widgets (PR #47).
-- [x] Loading, error, and empty states use shared accessible widgets — **Pass:** `LoadingStateView`, `ErrorStateView`, and `EmptyStateView` added across all 7 data-backed screens in PR #47 (#34).
+- [x] Loading, error, and empty states use shared accessible widgets — **Pass:** `LoadingStateView`, `ErrorStateView` (with Retry), and `EmptyStateView` are used on the 5 data-backed screens (Home, Donor Profile, My Requests, Request Detail, Nearby Donors; PR #47 / #34 and F1); Sign In / Register and Create Request are form screens with validation, inline errors, and a submitting spinner / SnackBar.
 - [ ] Full manual TalkBack audit on device — **Not yet:** see `ACCESSIBILITY.md`.
 - [ ] Large font (200% text scale) audit completed — **Not yet:** see `ACCESSIBILITY.md`.
 - [ ] Both light and dark themes supported and tested — **Not yet:** `lib/app.dart` defines light `ThemeData` only; no `darkTheme` configured yet.

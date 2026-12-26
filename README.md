@@ -55,15 +55,15 @@ flutter test
 
 `lib/main.dart` wires Firebase Auth + Cloud Firestore, the Drift local cache, and the REST matching service. `lib/core/providers/repository_providers.dart` defaults to seeded in-memory repositories (`SeedData.sample()`) so unit/widget tests run without Firebase, and `main.dart` overrides the remote sources at startup.
 
-Sign in on the **Sign In** screen with any of these seeded accounts (password for all: `password123`):
+The accounts below (`password123`) exist **only in the in-memory seed data used by unit/widget tests** (`SeedData.sample()`). They are not Firebase Auth users, so they cannot sign in to the running app, which uses `FirebaseAuthRepository`.
 
-| Role | Email | Password | Details |
+| Role | Email (test seed only) | Password | Details |
 |---|---|---|---|
 | **Requester** | `ada@example.com` | `password123` | Ada Tesfaye (`+251911000001`) |
 | **Donor** | `birhanu@example.com` | `password123` | Birhanu Kassa — Blood type `O+`, Bole |
 | **Donor** | `chaltu@example.com` | `password123` | Chaltu Girma — Blood type `A+`, Piassa |
 
-You can also toggle to **Register** on the Sign In screen to create a new donor or requester account for the current session.
+To use the running app, toggle to **Register** on the Sign In screen to create a real Firebase Auth account (requester or donor). If you want repeatable demo logins, create those accounts in the Firebase Console (or the Auth emulator) instead; Firestore starts with no `users` documents until accounts register.
 
 ## Firebase Setup (Auth + Cloud Firestore)
 
@@ -93,10 +93,24 @@ This project uses only free-tier Firebase services (Spark plan, no payment card 
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes
    ```
-6. *(Optional)* Run the local Firebase Emulator Suite to test rules and queries without touching production data:
-   ```bash
-   firebase emulators:start --only auth,firestore
-   ```
+### Firebase Emulator Suite (development / integration tests)
+
+`USE_FIREBASE_EMULATOR=true` switches `lib/main.dart` to the local Auth and Firestore emulators via `AppConfig` without touching production data:
+
+```bash
+# Terminal 1 — Auth emulator (9099) + Firestore emulator (8080)
+firebase emulators:start --only auth,firestore
+
+# Terminal 2 — bundled REST matching service on 8081 (avoids the 8080 clash)
+dart run tools/matching_server.dart --port 8081
+
+# Terminal 3 — Android emulator
+flutter run --dart-define=USE_FIREBASE_EMULATOR=true
+```
+
+- **Host:** `FIREBASE_EMULATOR_HOST` defaults to `10.0.2.2` (Android emulator). Use `localhost` on iOS Simulator / desktop, or your machine's LAN IP on a physical phone together with `firebase emulators:start --only auth,firestore --host 0.0.0.0`.
+- **Ports:** `FIREBASE_AUTH_EMULATOR_PORT` (default `9099`) and `FIREBASE_FIRESTORE_EMULATOR_PORT` (default `8080`) can be overridden if those ports are busy.
+- **Matching API:** with the emulator switch on, `AppConfig.matchingApiBaseUrl` defaults to `http://10.0.2.2:8081`; `MATCHING_API_BASE_URL` always takes precedence. Integration tests can pass the same `--dart-define` flags.
 
 ## Matching Service (REST) Setup
 
@@ -138,7 +152,7 @@ Matching only returns donors who are `isAvailable: true` and `isVisible: true` w
 
 ### 3. Point the app at the service
 
-The base URL is read at build/run time by `AppConfig.matchingApiBaseUrl` (`lib/core/config/app_config.dart`); default is `http://10.0.2.2:8080`.
+The base URL is read at build/run time by `AppConfig.matchingApiBaseUrl` (`lib/core/config/app_config.dart`); default is `http://10.0.2.2:8080`, or `http://10.0.2.2:8081` when `USE_FIREBASE_EMULATOR=true` (the Firestore emulator uses 8080).
 
 - **Android Emulator (default):**
   ```bash

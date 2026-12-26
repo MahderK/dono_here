@@ -21,7 +21,7 @@
 
 **Local persistence (active in `main.dart`, not bypassed):**
 - `SharedPreferencesSessionStore` for the signed-in session, plus Firestore offline persistence (`Settings(persistenceEnabled: true)`).
-- `AppDatabase` (Drift) + `DriftLocalCacheService` wrapped around the Firestore donor and blood-request repositories by `CachedDonorRepository` and `CachedBloodRequestRepository`. Remote reads/writes populate SQLite; when Firestore is unreachable, the cached copy is returned and `StaleCacheBanner` announces "Offline — showing cached data saved <date>" via `bloodRequestCacheStatusProvider` / `donorCacheStatusProvider`.
+- `AppDatabase` (Drift) + `DriftLocalCacheService` wrapped around the Firestore donor and blood-request repositories by `CachedDonorRepository` and `CachedBloodRequestRepository`. Remote reads/writes populate SQLite; when Firestore is unreachable, the cached copy is returned and `StaleCacheBanner` announces "Offline — showing cached data saved <date>" via `bloodRequestCacheStatusProvider` (Home, My Requests) and `donorCacheStatusProvider` (Home, Donor Profile).
 
 **Docs & reproducibility:**
 - `README.md` documents Firebase setup and how to start the included matching server (`dart run tools/matching_server.dart --port 8080`), verify `/health`, call `POST /v1/matching/donors`, and point the app at it with `--dart-define=MATCHING_API_BASE_URL`.
@@ -76,7 +76,7 @@
 |---|---|---|---|
 | Local persistence (session + offline lists survive restart) | 2 | 2 | `SharedPreferencesSessionStore` + Firebase Auth session; Drift `AppDatabase` wired into `main.dart` via `CachedDonorRepository` / `CachedBloodRequestRepository` around the Firestore remotes, with `StaleCacheBanner` offline status; unit tests in `test/core/providers/`, `test/data/repositories/cached_repositories_test.dart`, `test/data/local/`. |
 | Data sources (Firebase + runnable REST service) | 2 | 2 | Firebase Auth and Firestore `users`, `donorProfiles`, `bloodRequests`, `requestResponses` with committed security rules; bundled runnable matching server in `tools/` consumed by `RestMatchingRepository`, verified end to end in `test/tools/matching_server_test.dart`. |
-| Tests, analyzer, and coverage | 2 | 2 | `flutter analyze --fatal-infos`: no issues; `flutter test`: 161 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.0% including them). |
+| Tests, analyzer, and coverage | 2 | 2 | `flutter analyze --fatal-infos`: no issues; `flutter test`: 165 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.1% including them). |
 | README / setup reproducibility | 1 | 1 | `README.md` gives Flutter prerequisites, Firebase setup, exact commands to start and curl the included matching server, `--dart-define` instructions for emulator/desktop/LAN/deployed, and error behavior. |
 | Individual oral check (recorded per member) | 3 | *(Pending TA)* | Assessed individually by the TA; individual check postponed to the lab. |
 
@@ -107,7 +107,7 @@ No issues found!
 ```bash
 flutter test --coverage
 ```
-Line coverage from `coverage/lcov.info`: **79.9% excluding generated files** (`*.g.dart`, `*.freezed.dart`: 1412/1767 lines), **63.0% including generated files** (1696/2694 lines).
+Line coverage from `coverage/lcov.info`: **79.9% excluding generated files** (`*.g.dart`, `*.freezed.dart`: 1423/1780 lines), **63.1% including generated files** (1707/2707 lines).
 
 ### Matching server smoke check
 ```bash
