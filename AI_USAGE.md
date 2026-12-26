@@ -171,3 +171,14 @@
 - **AI assistance:** AI helped review the evaluation findings, outline the remote-provider override needed to stop `main.dart` / `firestore_request_overrides.dart` from bypassing the `Cached*Repository` decorators, draft the pure-Dart REST matching service and its HTTP test, and organize the Milestone 2 report and coverage figures.
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
+
+---
+
+## Final Submission
+
+### F7 — Accessibility audit, 360/900 px polish, and dark theme (#66)
+- **Member:** Maedot Berhanu
+- **AI-use level:** 2
+- **AI assistance:** AI helped draft `AppTheme.light` / `AppTheme.dark` (`lib/core/theme/app_theme.dart`), responsive fixes in `home_screen.dart` and `request_detail_screen.dart`, automated accessibility/overflow tests (`test/accessibility_test.dart`), and updates to `ACCESSIBILITY.md`.
+- **What I changed:** Wired `ThemeMode.system` in `lib/app.dart`, added explicit `Semantics` label on the `Clear date` `IconButton` in `donor_profile_screen.dart`, replaced the unlabelled startup spinner with `LoadingStateView`, and kept `ACCESSIBILITY.md` honest about TalkBack still needing an on-device check.
+- **Verification:** `flutter analyze --fatal-infos` clean; `flutter test test/accessibility_test.dart` (7/7 passed) and affected screen/widget tests passed.

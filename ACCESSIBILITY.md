@@ -1,27 +1,28 @@
 # Accessibility audit — DonoHere
 
-Honest first-pass audit for Milestone 2 (Issue #37), cross-checked with the
-UI states audit in Issue #34 (PR #47). Items not yet tested on a physical
-device with TalkBack or at 200% font scale are explicitly marked **Not yet**.
+Updated for the Final Submission (**F7**, Issue `#66`). Items verified by
+automated tests are listed with the exact test file; manual on-device TalkBack
+walk-through is explicitly marked **not checked with TalkBack** where it has
+not yet been performed on a physical phone.
 
-**Device:** Code review & widget tests only (**Not yet** audited on physical Android device with TalkBack)  
-**Screens audited (code pass):** Sign In / Register, Home (Open Requests), Donor Profile, Create Request, Nearby Donors, Request Detail, My Requests  
-**Checks:** labels, focus order, contrast, touch targets, text scale 200%, colour as the only signal, language support.
+**Automated checks:** `test/accessibility_test.dart` (`meetsGuideline` for tap
+targets, labels, and contrast in both light and dark themes; `360 px` and
+`900 px` widths at `TextScaler.linear(2.0)`)  
+**Manual TalkBack check:** **Not yet checked with TalkBack** on a physical device.  
+**Screens audited:** Sign In / Register, Home (Open Requests), Donor Profile, Create Request, Nearby Donors, Request Detail, My Requests.
 
-| # | Screen | Check | Status / What goes wrong | Who is affected | Severity | Fix | Fixed and checked with TalkBack? |
+| # | Screen | Check | Status / What was found | Who is affected | Severity | Fix | Fixed and checked with TalkBack? |
 |---|---|---|---|---|---|---|---|
-| 1 | All data-backed screens | Semantics labels on loading, error, and empty states | Shared `LoadingStateView`, `ErrorStateView`, and `EmptyStateView` wrap content with `Semantics(liveRegion: true)` / `Semantics(label: ...)` (PR #47). | Screen-reader users | makes use harder | Implemented in `lib/core/widgets/async_state_views.dart` | Implemented in code; **Not yet** checked with TalkBack |
-| 2 | Sign In / Register | Error announcements | `authState.errorMessage` wrapped in `Semantics(liveRegion: true)` (PR #47); loading spinner sized to 20x20 inside button. | Screen-reader users | makes use harder | Implemented in `lib/features/auth/presentation/screens/sign_in_screen.dart` | Implemented in code; **Not yet** checked with TalkBack |
-| 3 | Home (Matching Requests) | Offline/stale banner announcements | `StaleCacheBanner` uses `Semantics(liveRegion: true)` (PR #46 / #45). | Screen-reader users | makes use harder | Implemented in `lib/core/widgets/stale_cache_banner.dart` | Implemented in code; **Not yet** checked with TalkBack |
-| 4 | Home & Request Detail | Text scale 200% layout overflow | **Not yet** verified at 200% font scale (`Row` labels such as `_InfoRow` fixed `width: 160` in `request_detail_screen.dart` and `AppBar` user name text in `home_screen.dart` may clip or wrap awkwardly). | Low-vision users | makes use harder | Test at 200% text scale and make row labels flexible if they overflow | **Not yet** |
-| 5 | All screens | Colour as the only signal | Status chips and urgency labels include text alongside colour, and errors include both icon and text. Still verify contrast ratios across badges/banners on device. | Colour-blind & low-vision users | minor | Keep text+icon pairing; audit Material 3 seed contrast in both themes | **Not yet** |
-| 6 | All screens | Touch targets (min 48x48 dp) | Standard Material buttons/ListTiles meet 48dp by default; `IconButton` clear date in Donor Profile and chips/action buttons need on-device verification. | Motor-impaired users | minor | Verify all interactive targets on device | **Not yet** |
-| 7 | App-wide | Dark theme & high contrast | `lib/app.dart` defines light theme only; no `darkTheme` configured yet. | Light-sensitive & low-vision users | makes use harder | Add `darkTheme` in `lib/app.dart` and test contrast | **Not yet** |
-| 8 | App-wide | Language support (English / Amharic) | UI strings are hardcoded in English; `PreferencesService` reserves `settings.preferred_locale` (PR #45) but `l10n` / ARB files are not implemented yet. | Non-English speakers | makes use harder | Add Flutter `l10n` with Amharic & English ARB strings | **Not yet** |
+| 1 | Home (`home_screen.dart`) | 360 px width & 200% text scale | Signed-in user name sat inside `AppBar.actions`, risking overflow/clipping at 360 px and large text. | Low-vision & narrow-phone users | makes use harder | Added ellipsis on `AppBar` title and moved `"Signed in as <name>"` below the `AppBar` with wrapping/ellipsis (`home_screen.dart`). | Fixed; verified at 360 px / 900 px & 200% text scale in `test/accessibility_test.dart`. **Not checked with TalkBack.** |
+| 2 | Request Detail (`request_detail_screen.dart`) | 360 px width & 200% text scale | `_InfoRow` used a fixed `width: 160` label column, risking clipping/overflow at 360 px and 200% text scale. | Low-vision & narrow-phone users | makes use harder | Replaced fixed width with responsive `Expanded(flex: 2)` / `Expanded(flex: 3)` (`request_detail_screen.dart`). | Fixed; verified at 360 px / 900 px & 200% text scale in `test/accessibility_test.dart`. **Not checked with TalkBack.** |
+| 3 | Donor Profile (`donor_profile_screen.dart`) | Icon-only button labels | Only `IconButton` in `lib/` is `Clear date` (already had `tooltip: 'Clear date'`). | Screen-reader users | minor | Added explicit `Semantics(label: 'Clear last donation date', button: true)` and a test asserting every `IconButton` has a non-empty tooltip. | Fixed; automated check in `test/accessibility_test.dart`. **Not checked with TalkBack.** |
+| 4 | App-wide (`app_theme.dart`, `app.dart`) | Dark theme & contrast | Only light theme existed in M2. | Light-sensitive & low-vision users | makes use harder | Added `AppTheme.light` and `AppTheme.dark` (`ThemeMode.system`) in `lib/core/theme/app_theme.dart` and wired them into `lib/app.dart`. | Fixed; contrast verified in both themes via `textContrastGuideline`. **Not checked with TalkBack.** |
+| 5 | All data-backed screens | Loading / error / empty semantics | Shared `LoadingStateView`, `ErrorStateView`, `EmptyStateView`, and `StaleCacheBanner` wrap content with `Semantics(liveRegion: true)` / labels. | Screen-reader users | makes use harder | Verified with `androidTapTargetGuideline`, `labeledTapTargetGuideline`, and `textContrastGuideline` in both light and dark themes. | Implemented & tested automatically. **Not checked with TalkBack.** |
+| 6 | App-wide | Startup loading screen (`app.dart`) | Unlabelled `CircularProgressIndicator` during auth initialization. | Screen-reader users | minor | Replaced with `LoadingStateView(label: 'Starting Dono Here...')`. | Fixed. **Not checked with TalkBack.** |
+| 7 | App-wide | Language support (Amharic / `l10n`) | UI strings remain in English only (`PreferencesService` reserves `settings.preferred_locale`). | Non-English speakers | makes use harder | Deferred honestly until after dark-theme/a11y core polish (not claimed as done). | **Not yet** |
 
 **Problems the automated tests reported:**
-- Widget tests in `test/core/widgets/async_state_views_test.dart` pass for `LoadingStateView`, `ErrorStateView`, and `EmptyStateView`.
-- No automated contrast/touch-target (`meetsGuideline`) accessibility tests exist yet.
+- Verified via `test/accessibility_test.dart`: tap targets, labelled tap targets, and text contrast pass in both light and dark themes; no overflow on `HomeScreen` or `RequestDetailScreen` at 360 px and 900 px with 200% text scale.
 
 **Problems only TalkBack or the large font showed:**
-- **Not yet tested on device.** Complete a TalkBack walk-through and 200% font-scale check on at least two screens before the final release submission.
+- **Not checked with TalkBack on a physical device yet.** Large-font (200%) checks were run via `TextScaler.linear(2.0)` in widget tests. Complete the team TalkBack walk-through before tagging `final` if a device is available.

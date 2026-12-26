@@ -127,14 +127,15 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 160,
+          Expanded(
+            flex: 2,
             child: Text(
               label,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-          Expanded(child: Text(value)),
+          const SizedBox(width: 12),
+          Expanded(flex: 3, child: Text(value)),
         ],
       ),
     );
