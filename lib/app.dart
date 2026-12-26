@@ -1,8 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart' as material_ui;
 
 import 'core/router/app_router.dart';
+import 'core/theme/app_theme.dart';
+import 'core/widgets/async_state_views.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 
 class DonoHereApp extends ConsumerWidget {
@@ -24,13 +26,12 @@ class DonoHereApp extends ConsumerWidget {
       builder: (context, child) {
         if (auth.isInitialized) return child ?? const SizedBox.shrink();
         return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
+          body: LoadingStateView(label: 'Starting Dono Here...'),
         );
       },
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
     );
   }
 }

@@ -121,10 +121,14 @@ class _ProfileForm extends ConsumerWidget {
           ),
           trailing: form.lastDonation == null
               ? const Icon(Icons.calendar_today)
-              : IconButton(
-                  icon: const Icon(Icons.clear),
-                  tooltip: 'Clear date',
-                  onPressed: () => notifier.setLastDonation(null),
+              : Semantics(
+                  label: 'Clear last donation date',
+                  button: true,
+                  child: IconButton(
+                    icon: const Icon(Icons.clear),
+                    tooltip: 'Clear date',
+                    onPressed: () => notifier.setLastDonation(null),
+                  ),
                 ),
           onTap: () => _pickDate(context, ref),
         ),
