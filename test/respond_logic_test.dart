@@ -1,5 +1,6 @@
 import 'package:dono_here/core/providers/repository_providers.dart';
 import 'package:dono_here/data/seed/seed_data.dart';
+import 'package:dono_here/data/repositories/in_memory_store.dart';
 import 'package:dono_here/domain/models/blood_request.dart';
 import 'package:dono_here/domain/models/donor_profile.dart';
 import 'package:dono_here/domain/models/enums.dart';
@@ -93,13 +94,25 @@ void main() {
       );
     });
 
-    test('a different blood type cannot respond', () {
+    test('an incompatible blood type cannot respond', () {
+      expect(
+        _check(
+          // O+ donor cannot donate to A-.
+          request: _request(bloodType: BloodType.aNegative),
+          profile: _donor,
+        ),
+        RespondEligibility.bloodTypeMismatch,
+      );
+    });
+
+    test('a compatible non-exact blood type can respond', () {
+      // O+ donor can donate to A+ (compatible, not exact).
       expect(
         _check(
           request: _request(bloodType: BloodType.aPositive),
           profile: _donor,
         ),
-        RespondEligibility.bloodTypeMismatch,
+        RespondEligibility.canRespond,
       );
     });
 
@@ -144,6 +157,17 @@ void main() {
       expect(
         await controller.respond(request),
         RespondEligibility.alreadyResponded.message,
+      );
+    });
+
+    test('a compatible non-exact blood type can respond', () {
+      // O+ donor can donate to A+ (compatible, not exact).
+      expect(
+        _check(
+          request: _request(bloodType: BloodType.aPositive),
+          profile: _donor,
+        ),
+        RespondEligibility.canRespond,
       );
     });
   });
