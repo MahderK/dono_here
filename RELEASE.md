@@ -28,7 +28,7 @@ Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 - [ ] Large font (200% text scale) audit completed — **Not yet:** see `ACCESSIBILITY.md`.
 - [ ] Both light and dark themes supported and tested — **Not yet:** `lib/app.dart` defines light `ThemeData` only; no `darkTheme` configured yet.
 - [ ] Localization (English / Amharic) implemented — **Not yet:** UI strings are currently hardcoded in English.
-- [ ] Offline fallback manually verified across app restart on device — **Not yet:** automated tests pass in PR #45/#46; manual phone restart proof pending.
+- [x] Offline persistence & REST retry manually verified across app restart on device — **Pass (with note):** Verified on Samsung SM A065F (Android 16) on 2026-12-27 (`fix/m2-findings` `232fc58`): session, request (`Tikur Anbessa Hospital`), and donor profile (`O+ / Bole`) survived force-close/reopen and remained readable in Airplane mode; REST Nearby Donors showed the friendly offline error and recovered on **Try again**. Firestore offline persistence served reads without throwing, so `StaleCacheBanner` did not appear in Airplane mode. See `MILESTONE.md` §5.
 - [ ] Refused permissions flow verified — **N/A (for now):** `android/app/src/main/AndroidManifest.xml` requests no dangerous runtime permissions yet (revisit if GPS location is added).
 
 ## Build
