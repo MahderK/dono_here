@@ -32,6 +32,7 @@
 - Final release polish from `RELEASE.md`: custom launcher icon, custom splash screen, finalized application ID, dev/prod flavors, dark theme, Amharic localization, full TalkBack / 200% text-scale device audit, signed release build, and deployment.
 - Push notifications and AI smart notifications (proposed for the final milestone; Cloud Functions require the paid Blaze plan).
 - Physical-device re-check of the newly wired Drift cache across a full app restart (the previous device check in section 5 was recorded before the cache decorators were connected to Firestore; automated proof is in `test/core/providers/`).
+- On-device 8-story walkthrough with Firebase + REST running, recorded with steps/result (not yet captured in this repo).
 
 ### Data-source map (frozen in #25)
 
@@ -100,7 +101,7 @@ No issues found!
 
 ### `flutter test`
 ```text
-00:50 +161: All tests passed!
+00:52 +165: All tests passed!
 ```
 
 ### Coverage command and figure

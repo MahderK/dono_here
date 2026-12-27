@@ -35,8 +35,11 @@ abstract final class AppConfig {
       return _matchingApiBaseUrlOverride;
     }
     // With the Firestore emulator on 8080, the bundled REST service uses 8081.
-    return useFirebaseEmulator
-        ? 'http://10.0.2.2:8081'
-        : 'http://10.0.2.2:8080';
+    // The host follows FIREBASE_EMULATOR_HOST so iOS simulator / desktop / LAN
+    // builds don't point at the Android-emulator loopback by accident.
+    if (useFirebaseEmulator) {
+      return 'http://$firebaseEmulatorHost:8081';
+    }
+    return 'http://10.0.2.2:8080';
   }
 }

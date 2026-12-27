@@ -99,6 +99,8 @@ This project uses only free-tier Firebase services (Spark plan, no payment card 
 
 ```bash
 # Terminal 1 — Auth emulator (9099) + Firestore emulator (8080)
+# firebase.json pins the emulator host to 0.0.0.0 so a physical phone on the
+# same LAN can reach it; keep --only to avoid starting unused emulators.
 firebase emulators:start --only auth,firestore
 
 # Terminal 2 — bundled REST matching service on 8081 (avoids the 8080 clash)
@@ -108,9 +110,9 @@ dart run tools/matching_server.dart --port 8081
 flutter run --dart-define=USE_FIREBASE_EMULATOR=true
 ```
 
-- **Host:** `FIREBASE_EMULATOR_HOST` defaults to `10.0.2.2` (Android emulator). Use `localhost` on iOS Simulator / desktop, or your machine's LAN IP on a physical phone together with `firebase emulators:start --only auth,firestore --host 0.0.0.0`.
+- **Host:** emulator host/ports are configured in `firebase.json` (`0.0.0.0:9099` for Auth, `0.0.0.0:8080` for Firestore). In the app, `FIREBASE_EMULATOR_HOST` defaults to `10.0.2.2` (Android emulator). Use `localhost` on iOS Simulator / desktop, or your machine's LAN IP on a physical phone.
 - **Ports:** `FIREBASE_AUTH_EMULATOR_PORT` (default `9099`) and `FIREBASE_FIRESTORE_EMULATOR_PORT` (default `8080`) can be overridden if those ports are busy.
-- **Matching API:** with the emulator switch on, `AppConfig.matchingApiBaseUrl` defaults to `http://10.0.2.2:8081`; `MATCHING_API_BASE_URL` always takes precedence. Integration tests can pass the same `--dart-define` flags.
+- **Matching API:** with the emulator switch on, `AppConfig.matchingApiBaseUrl` defaults to `http://<FIREBASE_EMULATOR_HOST>:8081` (following the same host as Auth/Firestore); `MATCHING_API_BASE_URL` always takes precedence. Integration tests can pass the same `--dart-define` flags.
 
 ## Matching Service (REST) Setup
 

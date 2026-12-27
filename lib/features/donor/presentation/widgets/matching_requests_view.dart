@@ -2,11 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/providers/local_storage_providers.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/utils/enum_labels.dart';
 import '../../../../core/widgets/async_state_views.dart';
-import '../../../../core/widgets/stale_cache_banner.dart';
 import '../providers/donor_profile_providers.dart';
 import '../providers/matching_requests_providers.dart';
 import 'complete_profile_prompt.dart';
@@ -14,6 +12,8 @@ import 'complete_profile_prompt.dart';
 /// The donor's Home list: open requests that match the donor's blood type,
 /// or the "complete your profile" prompt when there is no profile yet.
 /// It has no Scaffold, so it can be used as (part of) the Home screen body.
+/// Cache/offline status is surfaced by the owning screen to avoid duplicate
+/// banners when this view is embedded.
 class MatchingRequestsView extends ConsumerWidget {
   const MatchingRequestsView({super.key});
 
@@ -21,26 +21,18 @@ class MatchingRequestsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(myDonorProfileProvider);
 
-    return Column(
-      children: [
-        StaleCacheBanner(status: ref.watch(donorCacheStatusProvider)),
-        Expanded(
-          child: profile.when(
-            loading: () =>
-                const LoadingStateView(label: 'Loading your profile...'),
-            error: (_, _) => ErrorStateView(
-              message: 'Could not load your profile. Please try again.',
-              onRetry: () => ref.invalidate(myDonorProfileProvider),
-            ),
-            data: (donor) => donor == null
-                ? const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CompleteProfilePrompt()),
-                  )
-                : const _MatchingList(),
-          ),
-        ),
-      ],
+    return profile.when(
+      loading: () => const LoadingStateView(label: 'Loading your profile...'),
+      error: (_, _) => ErrorStateView(
+        message: 'Could not load your profile. Please try again.',
+        onRetry: () => ref.invalidate(myDonorProfileProvider),
+      ),
+      data: (donor) => donor == null
+          ? const Padding(
+              padding: EdgeInsets.all(16),
+              child: Center(child: CompleteProfilePrompt()),
+            )
+          : const _MatchingList(),
     );
   }
 }
