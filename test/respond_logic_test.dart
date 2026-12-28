@@ -1,6 +1,5 @@
 import 'package:dono_here/core/providers/repository_providers.dart';
 import 'package:dono_here/data/seed/seed_data.dart';
-import 'package:dono_here/data/repositories/in_memory_store.dart';
 import 'package:dono_here/domain/models/blood_request.dart';
 import 'package:dono_here/domain/models/donor_profile.dart';
 import 'package:dono_here/domain/models/enums.dart';
@@ -131,10 +130,12 @@ void main() {
   group('RespondController', () {
     // Seed: 'user-2' is an O+ donor with profile 'donor-1';
     // 'request-1' is an open O+ request from 'user-1'.
-    ProviderContainer containerForSeedDonor() {
+    ProviderContainer containerForSeedDonor({SeedData? seed}) {
+      final data = seed ?? SeedData.sample();
       final container = ProviderContainer(
         overrides: [
-          currentUserProvider.overrideWith((ref) => SeedData.sample().users[1]),
+          currentUserProvider.overrideWith((ref) => data.users[1]),
+          if (seed != null) seedDataProvider.overrideWithValue(seed),
         ],
       );
       addTearDown(container.dispose);
@@ -160,15 +161,27 @@ void main() {
       );
     });
 
-    test('a compatible non-exact blood type can respond', () {
+    test('a compatible non-exact blood type can respond', () async {
       // O+ donor can donate to A+ (compatible, not exact).
-      expect(
-        _check(
-          request: _request(bloodType: BloodType.aPositive),
-          profile: _donor,
+      final seed = SeedData.sample();
+      final request = _request(bloodType: BloodType.aPositive);
+      final container = containerForSeedDonor(
+        seed: SeedData(
+          users: seed.users,
+          donorProfiles: seed.donorProfiles,
+          bloodRequests: [...seed.bloodRequests, request],
+          responses: seed.responses,
         ),
-        RespondEligibility.canRespond,
       );
+      final controller = container.read(respondControllerProvider.notifier);
+
+      expect(await controller.respond(request), isNull);
+
+      final responses = await container
+          .read(requestResponseRepositoryProvider)
+          .getResponses(request.id);
+      expect(responses.single.donorId, 'donor-1');
+      expect(responses.single.status, ResponseStatus.pending);
     });
   });
 }
