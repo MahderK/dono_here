@@ -42,13 +42,11 @@ RespondEligibility checkRespondEligibility({
   if (alreadyResponded) return RespondEligibility.alreadyResponded;
   if (request.status != RequestStatus.open) return RespondEligibility.notOpen;
   if (profile == null) return RespondEligibility.noProfile;
+  if (!profile.isAvailable) return RespondEligibility.unavailable;
   if (!isBloodTypeCompatible(
     donor: profile.bloodType,
     recipient: request.bloodTypeNeeded,
   )) {
-    return RespondEligibility.bloodTypeMismatch;
-  }
-  if (profile.bloodType != request.bloodTypeNeeded) {
     return RespondEligibility.bloodTypeMismatch;
   }
   return RespondEligibility.canRespond;
