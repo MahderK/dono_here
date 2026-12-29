@@ -172,10 +172,10 @@
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
 
-### Final submission: Request Assist (F3)
+
+### Final submission: failure-path and screen tests (F4)
 - **Member:** Wangari Dereje
-- **AI-use level:** 3
-- **Generated files (Claude):** `lib/core/services/ai_assist_service.dart`, `lib/core/services/ai_output_validator.dart`, `lib/data/services/template_ai_assist_service.dart`, `lib/features/requests/presentation/providers/request_assist_providers.dart`, `lib/features/requests/presentation/widgets/request_assist_section.dart`, `test/features/requests/request_assist_test.dart`, `AI_FEATURE.md`, and the Request Assist text in `PRIVACY.md`.
-- **What I changed:** connected the widget to `request_detail_screen.dart`. Claude then changed the consent behaviour so the dialog also appears for the on-device drafter.
-- **Error found and how I verified it:** the first generated version showed no consent dialog for the on-device drafter. Claude found this by comparing the code with the rubric; I verify the fix with the cancel-dialog widget test and on my phone.
-- **Verification:** `flutter analyze --fatal-infos`, `flutter test`, and a manual check on (PHONE MODEL, DATE).
+- **AI-use level:** 2
+- **Error found and how I verified it:** the generated test expected `setDocument` to return a failed Future, but it threw synchronously. `flutter test` failed; after the fix all 176 tests passed.
+- **Second error found:** on a real phone, Dismiss and Use text sat behind the navigation bar. I added bottom safe-area padding to Request Detail, using a command Claude gave me.
+- **Verification:** `flutter analyze --fatal-infos` clean; 176 tests passed; manual check on Samsung Galaxy S24, 29 December 2026 (before the padding fix): draft, consent cancel and copy checked.
