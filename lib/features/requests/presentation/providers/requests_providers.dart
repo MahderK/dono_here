@@ -15,13 +15,17 @@ final currentRequesterIdProvider = Provider<String?>(
   (ref) => ref.watch(currentUserProvider)?.id,
 );
 
+/// REST / Firestore reads that fail should surface the error state quickly
+/// instead of sitting in Riverpod's default background retry loop.
+Duration? _noAutoRetry(int retryCount, Object error) => null;
+
 /// All open requests, newest first (shown on Home).
 final openRequestsProvider = FutureProvider<List<BloodRequest>>((ref) async {
   final requests = await ref
       .watch(bloodRequestRepositoryProvider)
       .getOpenRequests();
   return [...requests]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-});
+}, retry: _noAutoRetry);
 
 /// One request by id (shown on the detail screen). `null` means not found.
 final requestDetailProvider = FutureProvider.family<BloodRequest?, String>((
@@ -29,12 +33,13 @@ final requestDetailProvider = FutureProvider.family<BloodRequest?, String>((
   id,
 ) {
   return ref.watch(bloodRequestRepositoryProvider).getRequest(id);
-});
+}, retry: _noAutoRetry);
 
 /// The signed-in user's own blood requests, newest first.
 final myRequestsProvider =
     AsyncNotifierProvider<MyRequestsNotifier, List<BloodRequest>>(
   MyRequestsNotifier.new,
+  retry: _noAutoRetry,
 );
 
 class MyRequestsNotifier extends AsyncNotifier<List<BloodRequest>> {

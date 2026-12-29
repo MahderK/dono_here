@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/repository_providers.dart';
 import '../../../../domain/models/blood_request.dart';
+import '../../../../domain/models/blood_type_compatibility.dart';
 import '../../../../domain/models/donor_profile.dart';
 import '../../../../domain/models/enums.dart';
 // TEMP: replace with Siham's provider once T3 is merged.
@@ -15,7 +16,7 @@ typedef MatchingRequestItem = ({BloodRequest request, bool hasResponded});
 /// Which open requests should this donor see?
 /// - still open
 /// - not posted by the donor themselves
-/// - needing the donor's blood type (exact match, same rule as the matching repo)
+/// - compatible with the donor's blood type (same rule as the matching service)
 /// Most urgent first, then newest first.
 List<BloodRequest> filterRequestsForDonor({
   required List<BloodRequest> requests,
@@ -27,7 +28,10 @@ List<BloodRequest> filterRequestsForDonor({
         (r) =>
             r.status == RequestStatus.open &&
             r.requesterId != currentUserId &&
-            r.bloodTypeNeeded == profile.bloodType,
+            isBloodTypeCompatible(
+              donor: profile.bloodType,
+              recipient: r.bloodTypeNeeded,
+            ),
       )
       .toList();
   matching.sort((a, b) {
@@ -68,4 +72,4 @@ final matchingRequestsProvider = FutureProvider<List<MatchingRequestItem>>((
     ));
   }
   return items;
-});
+}, retry: (retryCount, error) => null);

@@ -16,6 +16,7 @@ const double _defaultLongitude = 38.7400;
 final myDonorProfileProvider =
     AsyncNotifierProvider<MyDonorProfileNotifier, DonorProfile?>(
       MyDonorProfileNotifier.new,
+      retry: (retryCount, error) => null,
     );
 
 class MyDonorProfileNotifier extends AsyncNotifier<DonorProfile?> {
