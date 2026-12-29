@@ -10,6 +10,7 @@ import '../../../domain/models/enums.dart';
 import '../../donor/presentation/widgets/respond_section.dart';
 import '../../matching/presentation/providers/matching_providers.dart';
 import 'providers/requests_providers.dart';
+import 'widgets/request_assist_section.dart';
 
 class RequestDetailScreen extends ConsumerWidget {
   const RequestDetailScreen({super.key, required this.requestId});
@@ -36,7 +37,8 @@ class RequestDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final request = ref.watch(requestDetailProvider(requestId));
     final currentUserId = ref.watch(currentRequesterIdProvider);
-    final responses = ref.watch(requestResponsesProvider(requestId)).value ?? const [];
+    final responses =
+        ref.watch(requestResponsesProvider(requestId)).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Request Detail')),
@@ -106,6 +108,7 @@ class RequestDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               RespondSection(request: item),
+              if (canFulfill) RequestAssistSection(request: item),
             ],
           );
         },

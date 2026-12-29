@@ -57,6 +57,7 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
      contain request matching parameters (blood type, area, coordinates) to return
      ranked donor suggestions. Exact server-side logging depends on the REST
      service deployment.
+   - Request Assist drafts an outreach message on the device from blood type, units, hospital, urgency and area. Nothing is sent or stored by this feature. "Use text" copies the message to your clipboard.
 
 6. **How to delete it.**
    - You can delete your own `donorProfiles`, `bloodRequests`, and
@@ -84,6 +85,7 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 | Blood request details (hospital, area, blood type, units, urgency, status, coords) | Yes | Publish blood needs to compatible donors | Stored in Firebase (Google) | Yes (requesters only) | Yes (HTTPS/TLS via Firebase) | Yes (rule allows owner delete on `bloodRequests`; UI button not yet) | `lib/domain/models/blood_request.dart`, `lib/data/firestore/firestore_blood_request_repository.dart`, `firestore.rules` |
 | Request response (request ID, donor ID, status) | Yes | Coordinate donor offers | Stored in Firebase (Google) | Yes | Yes (HTTPS/TLS via Firebase) | Yes (rule allows donor delete on `requestResponses`; UI button not yet) | `lib/domain/models/request_response.dart`, `lib/data/firestore/firestore_request_response_repository.dart`, `firestore.rules` |
 | Password | Handled by Firebase Auth | Authentication | Processed by Firebase Auth (Google); never stored in Firestore | No | Yes (HTTPS/TLS) | Account deletion UI not yet | `lib/features/auth/presentation/providers/auth_provider.dart` |
+| Request Assist input and draft | No (processed on device) | Help the requester write an outreach message | No | Yes (only after consent) | Not applicable (not transmitted) | Nothing is stored | `lib/data/services/template_ai_assist_service.dart` |
 
 **Stays on the phone (not collected):**
 - Cached blood requests and donor profiles in Drift SQLite (`dono_here_cache`, PR #45).
