@@ -93,33 +93,50 @@ void main() {
     ]);
   });
 
-  test('nearbyDonorsProvider filters and sorts through repositories', () async {
+  test('nearbyDonorsProvider keeps compatible donors and filters incompatible ones', () async {
+    // Request needs A+; O- and O+ and A+ are compatible, B+ is not.
+    final aPlusRequest = BloodRequest(
+      id: 'r-a+',
+      requesterId: 'u1',
+      hospital: 'H',
+      area: 'Bole',
+      bloodTypeNeeded: BloodType.aPositive,
+      unitsNeeded: 1,
+      latitude: 0,
+      longitude: 0,
+      urgency: RequestUrgency.medium,
+      status: RequestStatus.open,
+      createdAt: t0,
+    );
     final store = InMemoryStore(
-      bloodRequests: [request()],
+      bloodRequests: [aPlusRequest],
       donorProfiles: [
-        donor(id: 'd-same', area: 'Bole', updatedAt: t0),
+        donor(id: 'd-exact', area: 'Bole', updatedAt: t0, bloodType: BloodType.aPositive),
         donor(
-          id: 'd-other',
+          id: 'd-compatible',
           area: 'Piassa',
           updatedAt: t0.add(const Duration(days: 2)),
+          bloodType: BloodType.oNegative,
         ),
         donor(
           id: 'd-unavailable',
           area: 'Bole',
           updatedAt: t0,
           isAvailable: false,
+          bloodType: BloodType.oNegative,
         ),
         donor(
           id: 'd-invisible',
           area: 'Bole',
           updatedAt: t0,
           isVisible: false,
+          bloodType: BloodType.oNegative,
         ),
         donor(
-          id: 'd-wrong-type',
+          id: 'd-incompatible',
           area: 'Bole',
           updatedAt: t0,
-          bloodType: BloodType.aPositive,
+          bloodType: BloodType.bPositive,
         ),
       ],
     );
@@ -133,11 +150,15 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    final result = await container.read(nearbyDonorsProvider('r1').future);
+    final result = await container.read(nearbyDonorsProvider('r-a+').future);
 
     expect(result, isNotNull);
-    expect(result!.request.id, 'r1');
-    expect(result.donors.map((d) => d.id), ['d-same', 'd-other']);
+    expect(result!.request.id, 'r-a+');
+    // Both exact (A+) and compatible (O-) donors are returned; incompatible (B+) is not.
+    expect(result.donors.map((d) => d.id), containsAll(['d-exact', 'd-compatible']));
+    expect(result.donors.map((d) => d.id), isNot(contains('d-incompatible')));
+    expect(result.donors.map((d) => d.id), isNot(contains('d-unavailable')));
+    expect(result.donors.map((d) => d.id), isNot(contains('d-invisible')));
   });
 
   test('nearbyDonorsProvider returns null for an unknown request', () async {

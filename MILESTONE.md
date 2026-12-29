@@ -21,7 +21,7 @@
 
 **Local persistence (active in `main.dart`, not bypassed):**
 - `SharedPreferencesSessionStore` for the signed-in session, plus Firestore offline persistence (`Settings(persistenceEnabled: true)`).
-- `AppDatabase` (Drift) + `DriftLocalCacheService` wrapped around the Firestore donor and blood-request repositories by `CachedDonorRepository` and `CachedBloodRequestRepository`. Remote reads/writes populate SQLite; when Firestore is unreachable, the cached copy is returned and `StaleCacheBanner` announces "Offline — showing cached data saved <date>" via `bloodRequestCacheStatusProvider` / `donorCacheStatusProvider`.
+- `AppDatabase` (Drift) + `DriftLocalCacheService` wrapped around the Firestore donor and blood-request repositories by `CachedDonorRepository` and `CachedBloodRequestRepository`. Remote reads/writes populate SQLite; when Firestore is unreachable, the cached copy is returned and `StaleCacheBanner` announces "Offline — showing cached data saved <date>" via `bloodRequestCacheStatusProvider` (Home, My Requests) and `donorCacheStatusProvider` (Home, Donor Profile).
 
 **Docs & reproducibility:**
 - `README.md` documents Firebase setup and how to start the included matching server (`dart run tools/matching_server.dart --port 8080`), verify `/health`, call `POST /v1/matching/donors`, and point the app at it with `--dart-define=MATCHING_API_BASE_URL`.
@@ -31,7 +31,8 @@
 
 - Final release polish from `RELEASE.md`: custom launcher icon, custom splash screen, finalized application ID, dev/prod flavors, dark theme, Amharic localization, full TalkBack / 200% text-scale device audit, signed release build, and deployment.
 - Push notifications and AI smart notifications (proposed for the final milestone; Cloud Functions require the paid Blaze plan).
-- Physical-device re-check of the newly wired Drift cache across a full app restart (the previous device check in section 5 was recorded before the cache decorators were connected to Firestore; automated proof is in `test/core/providers/`).
+- On-device full 8-story walkthrough (sign-out/wrong-password, respond/duplicate-blocked, and mark-fulfilled paths still to be logged; auth/profile/create-request/restart/REST-nearby-donors/offline-retry verified on SM A065F on 2026-12-27 — see section 5).
+- **`StaleCacheBanner` offline trigger:** because Firestore offline persistence (`Settings(persistenceEnabled: true)`) serves cached reads without throwing, the `Cached*Repository` catch block and `StaleCacheBanner` do not trigger on Airplane mode alone (tested on SM A065F, 2026-12-27). Offline data still stayed intact.
 
 ### Data-source map (frozen in #25)
 
@@ -76,7 +77,7 @@
 |---|---|---|---|
 | Local persistence (session + offline lists survive restart) | 2 | 2 | `SharedPreferencesSessionStore` + Firebase Auth session; Drift `AppDatabase` wired into `main.dart` via `CachedDonorRepository` / `CachedBloodRequestRepository` around the Firestore remotes, with `StaleCacheBanner` offline status; unit tests in `test/core/providers/`, `test/data/repositories/cached_repositories_test.dart`, `test/data/local/`. |
 | Data sources (Firebase + runnable REST service) | 2 | 2 | Firebase Auth and Firestore `users`, `donorProfiles`, `bloodRequests`, `requestResponses` with committed security rules; bundled runnable matching server in `tools/` consumed by `RestMatchingRepository`, verified end to end in `test/tools/matching_server_test.dart`. |
-| Tests, analyzer, and coverage | 2 | 2 | `flutter analyze --fatal-infos`: no issues; `flutter test`: 161 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.0% including them). |
+| Tests, analyzer, and coverage | 2 | 2 | `flutter analyze --fatal-infos`: no issues; `flutter test`: 165 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.1% including them). |
 | README / setup reproducibility | 1 | 1 | `README.md` gives Flutter prerequisites, Firebase setup, exact commands to start and curl the included matching server, `--dart-define` instructions for emulator/desktop/LAN/deployed, and error behavior. |
 | Individual oral check (recorded per member) | 3 | *(Pending TA)* | Assessed individually by the TA; individual check postponed to the lab. |
 
@@ -100,14 +101,14 @@ No issues found!
 
 ### `flutter test`
 ```text
-00:50 +161: All tests passed!
+00:52 +165: All tests passed!
 ```
 
 ### Coverage command and figure
 ```bash
 flutter test --coverage
 ```
-Line coverage from `coverage/lcov.info`: **79.9% excluding generated files** (`*.g.dart`, `*.freezed.dart`: 1412/1767 lines), **63.0% including generated files** (1696/2694 lines).
+Line coverage from `coverage/lcov.info`: **79.9% excluding generated files** (`*.g.dart`, `*.freezed.dart`: 1423/1780 lines), **63.1% including generated files** (1707/2707 lines).
 
 ### Matching server smoke check
 ```bash
@@ -117,17 +118,23 @@ curl http://localhost:8080/health
 ```
 `flutter test test/tools/matching_server_test.dart` binds a real `HttpServer` and calls it through `RestMatchingRepository` (health, ranked matches, and structured 400 errors).
 
-### Manual restart check (Issue #27)
+### Physical-device restart & REST verification (Issue #60 / F1)
 
-- **Device:** Samsung SM A065F (`android-arm64`, Android 16 / API 36), tested on 2026-12-23 on branch `fix/firebase-auth-user-id` (with PR #56 `'id': user.id` fix, Firebase Email/Password Auth enabled, and `firestore.rules` published).
+- **Device:** Samsung SM A065F (`android-arm64`, Android 16 / API 36), tested on 2026-12-27 on branch `fix/m2-findings` (commit `232fc58`).
+- **Services:** Live Firebase project (`dono-here-8e9dc`) + bundled REST matching server (`dart run tools/matching_server.dart --port 8080`, reached via `--dart-define=MATCHING_API_BASE_URL=http://192.168.1.6:8080`).
 - **Steps performed:**
-  1. Registered a new Firebase Auth account and confirmed login succeeded.
-  2. Created a blood request (`Test Hospital`, area `Bole`, blood type `O+`, `1` unit, `medium` urgency) and confirmed it appeared in **My Requests**.
-  3. Fully closed the app from Android Recent Apps and reopened it.
-- **Observed result at that time:**
-  - **Session persisted:** user remained signed in after relaunch (via Firebase Auth + `SharedPreferencesSessionStore`).
-  - **Blood request not persisted on live screen then:** the newly created request was no longer listed after reopening because `lib/core/providers/repository_providers.dart` wrapped `InMemoryBloodRequestRepository` at that commit.
-- **Fix and automated proof for the `m2` tag:** `main.dart` now overrides `donorRemoteProvider` with `FirestoreDonorRepository` and `firestoreRequestOverrides` overrides `bloodRequestRemoteProvider` with `FirestoreBloodRequestRepository`; `repository_providers.dart` wraps both in the `Cached*Repository` decorators backed by Drift. `test/core/providers/firestore_request_overrides_test.dart` and `test/core/providers/repository_providers_test.dart` verify that saving through those providers writes to both Firestore (fake adapter) and Drift, and that an offline remote falls back to the cached data with `CacheStatus.offline`. A repeat physical-device restart check with this wiring is listed under **Not Done** above.
+  1. Verified `http://192.168.1.6:8080/health` returned `{"status":"ok","service":"dono-here-matching","donors":7}`.
+  2. Saved Donor Profile (`O+`, area `Bole`, available & visible ON).
+  3. Created Blood Request (`Tikur Anbessa Hospital`, area `Bole`, blood type `O+`, `2` units, `Critical` urgency).
+  4. Opened **Nearby Donors** and confirmed 3 ranked matches from the live REST server: `O+ Bole (Same area)`, `O+ Bole (Same area)`, and `O- Kazanchis` (unavailable `donor-5` excluded).
+  5. Force-closed the app from Android Recent Apps and reopened it.
+  6. Turned on **Airplane mode**, force-closed & reopened, checked **My Requests**, **Donor Profile**, and **Nearby Donors**.
+  7. Turned **Airplane mode** off and tapped **Try again** on **Nearby Donors**.
+- **Observed results:**
+  - **Session persistence:** **Pass** — remained signed in after relaunch.
+  - **Request & donor profile persistence:** **Pass** — `Tikur Anbessa Hospital` remained in **My Requests** and `O+ / Bole` remained in **Donor Profile** after full close & reopen, and remained visible offline in Airplane mode.
+  - **REST offline error & retry:** **Pass** — **Nearby Donors** showed `"Could not connect to the matching service. Check your connection and try again."` in Airplane mode, and tapping **Try again** after reconnecting loaded all 3 ranked donors.
+  - **`StaleCacheBanner` observation (honest note):** No `"Offline — showing cached data saved ..."` banner appeared in Airplane mode because Firestore's built-in offline persistence (`Settings(persistenceEnabled: true)`) served cached reads without throwing, so the `Cached*Repository` catch block did not trigger. The Drift fallback path remains covered by automated tests in `test/core/providers/` and `test/data/repositories/cached_repositories_test.dart`.
 
 ---
 ---

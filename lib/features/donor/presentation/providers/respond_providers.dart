@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/repository_providers.dart';
 import '../../../../domain/models/blood_request.dart';
+import '../../../../domain/models/blood_type_compatibility.dart';
 import '../../../../domain/models/donor_profile.dart';
 import '../../../../domain/models/enums.dart';
 import '../../../../domain/models/request_response.dart';
@@ -21,7 +22,7 @@ enum RespondEligibility {
   unavailable(
     'You are marked as unavailable. Turn availability on in your profile to respond.',
   ),
-  bloodTypeMismatch('Your blood type does not match this request.'),
+  bloodTypeMismatch('Your blood type is not compatible with this request.'),
   canRespond('');
 
   const RespondEligibility(this.message);
@@ -42,7 +43,10 @@ RespondEligibility checkRespondEligibility({
   if (request.status != RequestStatus.open) return RespondEligibility.notOpen;
   if (profile == null) return RespondEligibility.noProfile;
   if (!profile.isAvailable) return RespondEligibility.unavailable;
-  if (profile.bloodType != request.bloodTypeNeeded) {
+  if (!isBloodTypeCompatible(
+    donor: profile.bloodType,
+    recipient: request.bloodTypeNeeded,
+  )) {
     return RespondEligibility.bloodTypeMismatch;
   }
   return RespondEligibility.canRespond;
@@ -55,9 +59,9 @@ final myResponseProvider = FutureProvider.family<RequestResponse?, String>((
 ) async {
   final profile = await ref.watch(myDonorProfileProvider.future);
   if (profile == null) return null;
- final responses = await ref
-    .watch(requestResponseRepositoryProvider)
-    .getResponses(requestId);
+  final responses = await ref
+      .watch(requestResponseRepositoryProvider)
+      .getResponses(requestId);
   for (final response in responses) {
     if (response.donorId == profile.id) return response;
   }
@@ -91,9 +95,9 @@ class RespondController extends Notifier<Set<String>> {
 
     state = {...state, request.id};
     try {
-     await ref
-    .read(requestResponseRepositoryProvider)
-    .respondToRequest(requestId: request.id, donorId: profile.id);
+      await ref
+          .read(requestResponseRepositoryProvider)
+          .respondToRequest(requestId: request.id, donorId: profile.id);
       ref.invalidate(myResponseProvider(request.id));
       ref.invalidate(requestResponsesProvider(request.id));
       ref.invalidate(matchingRequestsProvider);
