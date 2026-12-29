@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/repository_providers.dart';
 import '../../../../domain/models/blood_request.dart';
+import '../../../../domain/models/blood_type_compatibility.dart';
 import '../../../../domain/models/donor_profile.dart';
 
 typedef NearbyDonorsResult = ({
@@ -70,14 +71,17 @@ final nearbyDonorsProvider = FutureProvider.family<NearbyDonorsResult?, String>(
         .watch(matchingRepositoryProvider)
         .findDonorsFor(request);
 
-    // Defensive re-filter: `findDonorsFor` already do blood type +
-    // availability + visibility, but keeping it here makes the guarantee
-    // explicit and easy to unit-test
+    // Defensive re-filter: `findDonorsFor` already applies compatibility,
+    // availability, and visibility, but keeping it here makes the guarantee
+    // explicit and easy to unit-test.
     final eligible = candidates.where(
       (donor) =>
           donor.isAvailable &&
           donor.isVisible &&
-          donor.bloodType == request.bloodTypeNeeded,
+          isBloodTypeCompatible(
+            donor: donor.bloodType,
+            recipient: request.bloodTypeNeeded,
+          ),
     );
 
     // Preserve the REST service's ranking (best match first).

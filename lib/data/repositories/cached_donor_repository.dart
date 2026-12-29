@@ -49,6 +49,9 @@ class CachedDonorRepository implements DonorRepository {
         final cachedAt = _clock().toUtc();
         await _cache.upsertDonorProfile(remoteItem, cachedAt: cachedAt);
         _onStatusChanged?.call(CacheStatus.live(lastCachedAt: cachedAt));
+      } else {
+        // A successful "no profile" read means we're online; clear stale offline state.
+        _onStatusChanged?.call(const CacheStatus.live());
       }
       return remoteItem;
     } catch (_) {
@@ -71,6 +74,9 @@ class CachedDonorRepository implements DonorRepository {
         final cachedAt = _clock().toUtc();
         await _cache.upsertDonorProfile(remoteItem, cachedAt: cachedAt);
         _onStatusChanged?.call(CacheStatus.live(lastCachedAt: cachedAt));
+      } else {
+        // A successful "not found" means we're online; clear stale offline state.
+        _onStatusChanged?.call(const CacheStatus.live());
       }
       return remoteItem;
     } catch (_) {

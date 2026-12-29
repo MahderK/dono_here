@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:dono_here/core/providers/local_storage_providers.dart';
 import 'package:dono_here/core/providers/repository_providers.dart';
+import 'package:dono_here/core/widgets/async_state_views.dart';
+import 'package:dono_here/data/local/cache_status.dart';
 import 'package:dono_here/domain/models/donor_profile.dart';
 import 'package:dono_here/domain/models/enums.dart';
 import 'package:dono_here/domain/models/user.dart';
@@ -83,13 +86,14 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('shows the empty state when there is no profile yet', (
+  testWidgets('shows the shared empty state when there is no profile yet', (
     tester,
   ) async {
     await _pumpScreen(tester, _StubDonorRepository(() async => null));
     await tester.pumpAndSettle();
 
-    expect(find.text('No donor profile yet'), findsOneWidget);
+    expect(find.byType(EmptyStateView), findsOneWidget);
+    expect(find.textContaining('No donor profile yet'), findsOneWidget);
     expect(find.text('Blood type'), findsWidgets);
   });
 
@@ -99,8 +103,50 @@ void main() {
     await _pumpScreen(tester, _StubDonorRepository(() async => _profile));
     await tester.pumpAndSettle();
 
-    expect(find.text('No donor profile yet'), findsNothing);
+    expect(find.byType(EmptyStateView), findsNothing);
     expect(find.text('O+'), findsWidgets);
+  });
+
+  testWidgets('shows an offline banner when the donor cache is stale', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(_user),
+        donorRepositoryProvider.overrideWithValue(
+          _StubDonorRepository(() async => _profile),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          localizationsDelegates: [DefaultMaterialLocalizations.delegate],
+          home: DonorProfileScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.cloud_off), findsNothing);
+
+    container
+        .read(donorCacheStatusProvider.notifier)
+        .update(CacheStatus.offline(lastCachedAt: DateTime.utc(2026, 12, 10)));
+    await tester.pump();
+    expect(find.byIcon(Icons.cloud_off), findsOneWidget);
+    expect(
+      find.text('Offline — showing cached data saved 2026-12-10'),
+      findsOneWidget,
+    );
+
+    container
+        .read(donorCacheStatusProvider.notifier)
+        .update(CacheStatus.live());
+    await tester.pump();
+    expect(find.byIcon(Icons.cloud_off), findsNothing);
   });
 
   testWidgets('shows an error with Retry, and Retry loads again', (

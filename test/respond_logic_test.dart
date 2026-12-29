@@ -93,13 +93,25 @@ void main() {
       );
     });
 
-    test('a different blood type cannot respond', () {
+    test('an incompatible blood type cannot respond', () {
+      expect(
+        _check(
+          // O+ donor cannot donate to A-.
+          request: _request(bloodType: BloodType.aNegative),
+          profile: _donor,
+        ),
+        RespondEligibility.bloodTypeMismatch,
+      );
+    });
+
+    test('a compatible non-exact blood type can respond', () {
+      // O+ donor can donate to A+ (compatible, not exact).
       expect(
         _check(
           request: _request(bloodType: BloodType.aPositive),
           profile: _donor,
         ),
-        RespondEligibility.bloodTypeMismatch,
+        RespondEligibility.canRespond,
       );
     });
 
@@ -118,10 +130,12 @@ void main() {
   group('RespondController', () {
     // Seed: 'user-2' is an O+ donor with profile 'donor-1';
     // 'request-1' is an open O+ request from 'user-1'.
-    ProviderContainer containerForSeedDonor() {
+    ProviderContainer containerForSeedDonor({SeedData? seed}) {
+      final data = seed ?? SeedData.sample();
       final container = ProviderContainer(
         overrides: [
-          currentUserProvider.overrideWith((ref) => SeedData.sample().users[1]),
+          currentUserProvider.overrideWith((ref) => data.users[1]),
+          if (seed != null) seedDataProvider.overrideWithValue(seed),
         ],
       );
       addTearDown(container.dispose);
@@ -145,6 +159,29 @@ void main() {
         await controller.respond(request),
         RespondEligibility.alreadyResponded.message,
       );
+    });
+
+    test('a compatible non-exact blood type can respond', () async {
+      // O+ donor can donate to A+ (compatible, not exact).
+      final seed = SeedData.sample();
+      final request = _request(bloodType: BloodType.aPositive);
+      final container = containerForSeedDonor(
+        seed: SeedData(
+          users: seed.users,
+          donorProfiles: seed.donorProfiles,
+          bloodRequests: [...seed.bloodRequests, request],
+          responses: seed.responses,
+        ),
+      );
+      final controller = container.read(respondControllerProvider.notifier);
+
+      expect(await controller.respond(request), isNull);
+
+      final responses = await container
+          .read(requestResponseRepositoryProvider)
+          .getResponses(request.id);
+      expect(responses.single.donorId, 'donor-1');
+      expect(responses.single.status, ResponseStatus.pending);
     });
   });
 }

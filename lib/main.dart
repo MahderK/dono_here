@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'core/providers/firestore_request_overrides.dart';
 import 'core/providers/local_storage_providers.dart';
 import 'core/providers/repository_providers.dart';
@@ -27,9 +28,23 @@ Future<void> main() async {
   final cacheService = DriftLocalCacheService(database);
   // Keeps a copy of loaded data on the phone, so it is there after a restart
   // and without a connection.
-  FirebaseFirestore.instance.settings = const Settings(
-    persistenceEnabled: true,
-  );
+  if (AppConfig.useFirebaseEmulator) {
+    await fb.FirebaseAuth.instance.useAuthEmulator(
+      AppConfig.firebaseEmulatorHost,
+      AppConfig.firebaseAuthEmulatorPort,
+    );
+    FirebaseFirestore.instance.settings = Settings(
+      persistenceEnabled: true,
+      host:
+          '${AppConfig.firebaseEmulatorHost}:'
+          '${AppConfig.firebaseFirestoreEmulatorPort}',
+      sslEnabled: false,
+    );
+  } else {
+    FirebaseFirestore.instance.settings = const Settings(
+      persistenceEnabled: true,
+    );
+  }
   final sessionStore = await SharedPreferencesSessionStore.create();
   final firestore = FirebaseFirestoreAdapter(FirebaseFirestore.instance);
 
