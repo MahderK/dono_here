@@ -12,6 +12,8 @@ import 'complete_profile_prompt.dart';
 /// The donor's Home list: open requests that match the donor's blood type,
 /// or the "complete your profile" prompt when there is no profile yet.
 /// It has no Scaffold, so it can be used as (part of) the Home screen body.
+/// Cache/offline status is surfaced by the owning screen to avoid duplicate
+/// banners when this view is embedded.
 class MatchingRequestsView extends ConsumerWidget {
   const MatchingRequestsView({super.key});
 
@@ -59,8 +61,7 @@ class _MatchingList extends ConsumerWidget {
                   SizedBox(height: 100),
                   EmptyStateView(
                     icon: Icons.bloodtype_outlined,
-                    message:
-                        'No open requests match your blood type right now.\nPull down to refresh.',
+                    message: 'No open requests match your blood type right now.\nPull down to refresh.',
                   ),
                 ],
               )
@@ -87,9 +88,8 @@ class _MatchingList extends ConsumerWidget {
                       trailing: item.hasResponded
                           ? const Chip(label: Text('Responded'))
                           : const Icon(Icons.chevron_right),
-                      onTap: () => context.push(
-                        AppRoutes.requestDetailPath(request.id),
-                      ),
+                      onTap: () =>
+                          context.push(AppRoutes.requestDetailPath(request.id)),
                     ),
                   );
                 },

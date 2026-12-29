@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/providers/local_storage_providers.dart';
 import '../../../core/utils/addis_areas.dart';
 import '../../../core/utils/enum_labels.dart';
 import '../../../core/widgets/async_state_views.dart';
+import '../../../core/widgets/stale_cache_banner.dart';
 import '../../../domain/models/enums.dart';
 import 'providers/donor_profile_providers.dart';
 
@@ -15,13 +17,21 @@ class DonorProfileScreen extends ConsumerWidget {
     final profile = ref.watch(myDonorProfileProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Donor Profile')),
-      body: profile.when(
-        loading: () => const LoadingStateView(label: 'Loading your profile...'),
-        error: (_, _) => ErrorStateView(
-          message: 'Could not load your profile. Please try again.',
-          onRetry: () => ref.invalidate(myDonorProfileProvider),
-        ),
-        data: (donor) => _ProfileForm(isNewProfile: donor == null),
+      body: Column(
+        children: [
+          StaleCacheBanner(status: ref.watch(donorCacheStatusProvider)),
+          Expanded(
+            child: profile.when(
+              loading: () =>
+                  const LoadingStateView(label: 'Loading your profile...'),
+              error: (_, _) => ErrorStateView(
+                message: 'Could not load your profile. Please try again.',
+                onRetry: () => ref.invalidate(myDonorProfileProvider),
+              ),
+              data: (donor) => _ProfileForm(isNewProfile: donor == null),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -48,9 +58,8 @@ class _ProfileForm extends ConsumerWidget {
   Future<void> _save(BuildContext context, WidgetRef ref) async {
     final saved = await ref.read(donorProfileFormProvider.notifier).submit();
     if (saved && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Profile saved')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Profile saved')));
     }
   }
 
@@ -68,7 +77,13 @@ class _ProfileForm extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (isNewProfile) ...const [_NoProfileYetCard(), SizedBox(height: 16)],
+        if (isNewProfile) ...[
+          const EmptyStateView(
+            icon: Icons.bloodtype_outlined,
+            message: 'No donor profile yet. Fill in the form below to become a donor.',
+          ),
+          const SizedBox(height: 16),
+        ],
         DropdownButtonFormField<BloodType>(
           initialValue: form.bloodType,
           isExpanded: true,
@@ -148,25 +163,6 @@ class _ProfileForm extends ConsumerWidget {
               : const Text('Save profile'),
         ),
       ],
-    );
-  }
-}
-
-/// Empty state: shown above the form until the donor saves a first profile.
-class _NoProfileYetCard extends StatelessWidget {
-  const _NoProfileYetCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Card(
-      child: ListTile(
-        leading: Icon(Icons.bloodtype_outlined),
-        title: Text('No donor profile yet'),
-        subtitle: Text(
-          'You do not have a donor profile yet. Fill in the form below to '
-          'become a donor.',
-        ),
-      ),
     );
   }
 }

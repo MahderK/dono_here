@@ -10,4 +10,15 @@ void main() {
     expect(uri!.hasScheme, isTrue);
     expect(uri.host, isNotEmpty);
   });
+
+  test('emulator configuration', () {
+    if (AppConfig.useFirebaseEmulator) {
+      expect(AppConfig.firebaseEmulatorHost, '10.0.2.2');
+      expect(AppConfig.firebaseAuthEmulatorPort, 9099);
+      expect(AppConfig.firebaseFirestoreEmulatorPort, 8080);
+      expect(AppConfig.matchingApiBaseUrl, 'http://10.0.2.2:8081');
+    } else {
+      expect(AppConfig.matchingApiBaseUrl, 'http://10.0.2.2:8080');
+    }
+  });
 }

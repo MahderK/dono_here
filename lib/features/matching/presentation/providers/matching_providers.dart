@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/repository_providers.dart';
 import '../../../../domain/models/blood_request.dart';
+import '../../../../domain/models/blood_type_compatibility.dart';
 import '../../../../domain/models/donor_profile.dart';
 import '../../../../domain/models/request_response.dart';
 import '../../../donor/presentation/providers/donor_profile_providers.dart';
@@ -30,6 +31,8 @@ double distanceKm({
 
 double _toRadians(double degrees) => degrees * math.pi / 180;
 
+Duration? _noAutoRetry(int retryCount, Object error) => null;
+
 /// Donors that can answer a request, in the REST service's ranked order.
 final nearbyDonorsProvider =
     FutureProvider.family<List<DonorProfile>, String>((ref, requestId) async {
@@ -37,13 +40,13 @@ final nearbyDonorsProvider =
   if (request == null) return const [];
 
   return ref.watch(matchingRepositoryProvider).findDonorsFor(request);
-}, retry: (retryCount, error) => null);
+}, retry: _noAutoRetry);
 
 /// Responses already recorded for a request; used to avoid double-responding.
 final requestResponsesProvider =
     FutureProvider.family<List<RequestResponse>, String>((ref, requestId) {
   return ref.watch(requestResponseRepositoryProvider).getResponses(requestId);
-});
+}, retry: _noAutoRetry);
 
 /// Open requests shown on Home.
 ///
@@ -59,7 +62,12 @@ final visibleOpenRequestsProvider = FutureProvider<List<BloodRequest>>((ref) asy
   }
 
   final matching = open
-      .where((request) => request.bloodTypeNeeded == profile.bloodType)
+      .where(
+        (request) => isBloodTypeCompatible(
+          donor: profile.bloodType,
+          recipient: request.bloodTypeNeeded,
+        ),
+      )
       .toList();
   return matching
     ..sort((a, b) => distanceKm(
@@ -73,4 +81,4 @@ final visibleOpenRequestsProvider = FutureProvider<List<BloodRequest>>((ref) asy
           toLatitude: b.latitude,
           toLongitude: b.longitude,
         )));
-});
+}, retry: _noAutoRetry);
