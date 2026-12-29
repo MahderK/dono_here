@@ -177,25 +177,6 @@ class _ProfileForm extends ConsumerWidget {
   }
 }
 
-/// Empty state: shown above the form until the donor saves a first profile.
-class _NoProfileYetCard extends StatelessWidget {
-  const _NoProfileYetCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Card(
-      child: ListTile(
-        leading: Icon(Icons.bloodtype_outlined),
-        title: Text('No donor profile yet'),
-        subtitle: Text(
-          'You do not have a donor profile yet. Fill in the form below to '
-          'become a donor.',
-        ),
-      ),
-    );
-  }
-}
-
 /// "Use my current location" button, the result message, and the recovery
 /// action. The location only fills the form; the donor still taps Save.
 class _LocationSection extends StatelessWidget {
