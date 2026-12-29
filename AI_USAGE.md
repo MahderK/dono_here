@@ -172,10 +172,10 @@
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
 
-
-### Final submission: failure-path and screen tests (F4)
+### Final submission: Request Assist (F3)
 - **Member:** Wangari Dereje
-- **AI-use level:** 2
-- **Error found and how I verified it:** the generated test expected `setDocument` to return a failed Future, but it threw synchronously. `flutter test` failed; after the fix all 176 tests passed.
-- **Second error found:** on a real phone, Dismiss and Use text sat behind the navigation bar. I added bottom safe-area padding to Request Detail, using a command Claude gave me.
-- **Verification:** `flutter analyze --fatal-infos` clean; 176 tests passed; manual check on Samsung Galaxy S24, 29 December 2026 (before the padding fix): draft, consent cancel and copy checked.
+- **AI-use level:** 3 (Draft and verify)
+- **Tool:** Claude
+- **What I changed:** connected the widget to `request_detail_screen.dart` and added bottom safe-area padding, following Claude's instructions.
+- **Errors found and how verified:** (1) the first version showed no consent dialog for the on-device drafter. Claude found this by comparing with the rubric, and a cancel-dialog test covers the fix. (2) On a real phone, Dismiss and Use text sat behind the navigation bar.
+- **Verification:** `flutter analyze --fatal-infos` clean; 176 tests passed; manual check on Samsung Galaxy S24, 29 December 2026, before the padding fix: draft, consent cancel and copy.
