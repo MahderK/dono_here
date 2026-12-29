@@ -171,3 +171,12 @@
 - **AI assistance:** AI helped review the evaluation findings, outline the remote-provider override needed to stop `main.dart` / `firestore_request_overrides.dart` from bypassing the `Cached*Repository` decorators, draft the pure-Dart REST matching service and its HTTP test, and organize the Milestone 2 report and coverage figures.
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
+
+Add-Content AI_USAGE.md @'
+
+### Final submission: failure-path and screen tests (F4)
+- **Member:** Wangari Dereje
+- **AI-use level:** 2
+- **Error found and how I verified it:** the generated test expected `setDocument` to return a failed Future, but it threw synchronously. `flutter test` failed; after the fix all 176 tests passed.
+- **Verification:** `flutter analyze --fatal-infos` clean; 176 tests passed; line coverage 80.3% without generated files.
+'@
