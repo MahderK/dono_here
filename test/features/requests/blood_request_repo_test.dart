@@ -48,10 +48,7 @@ void main() {
       (await repository.getRequestsByRequester('user-1')).map((r) => r.id),
       ['request-1'],
     );
-    expect(
-      await repository.getRequestsByRequester('user-2'),
-      isEmpty,
-    );
+    expect(await repository.getRequestsByRequester('user-2'), isEmpty);
   });
 
   test('saveRequest stores and updates a request', () async {
@@ -59,7 +56,10 @@ void main() {
     final created = newRequest(requesterId: 'user-2');
 
     await repository.saveRequest(created);
-    expect((await repository.getRequest(created.id))?.hospital, 'St. Paul Hospital');
+    expect(
+      (await repository.getRequest(created.id))?.hospital,
+      'St. Paul Hospital',
+    );
 
     await repository.saveRequest(
       created.copyWith(status: RequestStatus.fulfilled),

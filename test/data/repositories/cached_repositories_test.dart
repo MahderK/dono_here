@@ -125,33 +125,36 @@ void main() {
   });
 
   group('CachedBloodRequestRepository', () {
-    test('caches on remote success and falls back with offline status', () async {
-      final statuses = <CacheStatus>[];
-      final remote = _FakeBloodRequestRepo(items: [sampleRequest]);
-      final repo = CachedBloodRequestRepository(
-        remote: remote,
-        cache: cache,
-        onStatusChanged: statuses.add,
-        clock: () => fixedTime,
-      );
+    test(
+      'caches on remote success and falls back with offline status',
+      () async {
+        final statuses = <CacheStatus>[];
+        final remote = _FakeBloodRequestRepo(items: [sampleRequest]);
+        final repo = CachedBloodRequestRepository(
+          remote: remote,
+          cache: cache,
+          onStatusChanged: statuses.add,
+          clock: () => fixedTime,
+        );
 
-      final live = await repo.getOpenRequests();
-      expect(live, [sampleRequest]);
-      expect(statuses.last.isOffline, isFalse);
+        final live = await repo.getOpenRequests();
+        expect(live, [sampleRequest]);
+        expect(statuses.last.isOffline, isFalse);
 
-      // Simulate network failure — should serve cached data and mark offline.
-      remote.shouldThrow = true;
-      final fallback = await repo.getOpenRequests();
-      expect(fallback, [sampleRequest]);
-      expect(statuses.last.isOffline, isTrue);
-      expect(statuses.last.lastCachedAt, fixedTime);
+        // Simulate network failure — should serve cached data and mark offline.
+        remote.shouldThrow = true;
+        final fallback = await repo.getOpenRequests();
+        expect(fallback, [sampleRequest]);
+        expect(statuses.last.isOffline, isTrue);
+        expect(statuses.last.lastCachedAt, fixedTime);
 
-      final byRequester = await repo.getRequestsByRequester('user-1');
-      expect(byRequester, [sampleRequest]);
+        final byRequester = await repo.getRequestsByRequester('user-1');
+        expect(byRequester, [sampleRequest]);
 
-      final byId = await repo.getRequest('req-1');
-      expect(byId, sampleRequest);
-    });
+        final byId = await repo.getRequest('req-1');
+        expect(byId, sampleRequest);
+      },
+    );
 
     test('rethrows remote error on cache miss', () async {
       final remote = _FakeBloodRequestRepo(shouldThrow: true);
@@ -184,33 +187,39 @@ void main() {
   });
 
   group('CachedDonorRepository', () {
-    test('caches on remote success and falls back with offline status', () async {
-      final statuses = <CacheStatus>[];
-      final remote = _FakeDonorRepo(items: [sampleDonor]);
-      final repo = CachedDonorRepository(
-        remote: remote,
-        cache: cache,
-        onStatusChanged: statuses.add,
-        clock: () => fixedTime,
-      );
+    test(
+      'caches on remote success and falls back with offline status',
+      () async {
+        final statuses = <CacheStatus>[];
+        final remote = _FakeDonorRepo(items: [sampleDonor]);
+        final repo = CachedDonorRepository(
+          remote: remote,
+          cache: cache,
+          onStatusChanged: statuses.add,
+          clock: () => fixedTime,
+        );
 
-      expect(await repo.getAvailableDonors(), [sampleDonor]);
-      expect(statuses.last.isOffline, isFalse);
+        expect(await repo.getAvailableDonors(), [sampleDonor]);
+        expect(statuses.last.isOffline, isFalse);
 
-      remote.shouldThrow = true;
-      expect(await repo.getAvailableDonors(), [sampleDonor]);
-      expect(statuses.last.isOffline, isTrue);
-      expect(statuses.last.lastCachedAt, fixedTime);
-      expect(await repo.getByUserId('user-2'), sampleDonor);
-      expect(await repo.getDonorProfile('dp-1'), sampleDonor);
-    });
+        remote.shouldThrow = true;
+        expect(await repo.getAvailableDonors(), [sampleDonor]);
+        expect(statuses.last.isOffline, isTrue);
+        expect(statuses.last.lastCachedAt, fixedTime);
+        expect(await repo.getByUserId('user-2'), sampleDonor);
+        expect(await repo.getDonorProfile('dp-1'), sampleDonor);
+      },
+    );
 
     test('rethrows remote error on cache miss', () async {
       final remote = _FakeDonorRepo(shouldThrow: true);
       final repo = CachedDonorRepository(remote: remote, cache: cache);
 
       await expectLater(repo.getAvailableDonors(), throwsA(isA<StateError>()));
-      await expectLater(repo.getByUserId('missing'), throwsA(isA<StateError>()));
+      await expectLater(
+        repo.getByUserId('missing'),
+        throwsA(isA<StateError>()),
+      );
       await expectLater(
         repo.getDonorProfile('missing'),
         throwsA(isA<StateError>()),

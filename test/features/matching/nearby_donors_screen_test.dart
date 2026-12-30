@@ -45,18 +45,17 @@ void main() {
     DateTime updatedAt, {
     bool isAvailable = true,
     BloodType bloodType = BloodType.oPositive,
-  }) =>
-      DonorProfile(
-        id: id,
-        userId: 'u-$id',
-        area: area,
-        bloodType: bloodType,
-        latitude: 0,
-        longitude: 0,
-        isAvailable: isAvailable,
-        isVisible: true,
-        updatedAt: updatedAt,
-      );
+  }) => DonorProfile(
+    id: id,
+    userId: 'u-$id',
+    area: area,
+    bloodType: bloodType,
+    latitude: 0,
+    longitude: 0,
+    isAvailable: isAvailable,
+    isVisible: true,
+    updatedAt: updatedAt,
+  );
 
   InMemoryStore storeWithDonors() => InMemoryStore(
     bloodRequests: [request()],
@@ -98,15 +97,19 @@ void main() {
     expect(subtitles.first, contains('Available'));
 
     expect(find.text('Same area'), findsNWidgets(2));
-    expect(find.textContaining('Ranked by blood-type compatibility'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Ranked by blood-type compatibility'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('seed request shows its matching donor', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [inMemoryMatchingOverride],
-        child: const MaterialApp(home: NearbyDonorsScreen(requestId: 'request-1')),
+        child: const MaterialApp(
+          home: NearbyDonorsScreen(requestId: 'request-1'),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -249,7 +252,9 @@ void main() {
     expect(find.text('Retry'), findsNothing);
   });
 
-  testWidgets('shows the empty state for an empty REST response', (tester) async {
+  testWidgets('shows the empty state for an empty REST response', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -296,10 +301,9 @@ void main() {
   Future<ProviderContainer> signedInContainer(String email) async {
     final container = ProviderContainer(overrides: [inMemoryMatchingOverride]);
     addTearDown(container.dispose);
-    await container.read(authProvider.notifier).signIn(
-          email: email,
-          password: 'password123',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: email, password: 'password123');
     return container;
   }
 
@@ -380,19 +384,16 @@ void main() {
     final container = ProviderContainer(overrides: [inMemoryMatchingOverride]);
     addTearDown(container.dispose);
 
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: 'password123',
-        );
-    await container.read(requestResponseRepositoryProvider).respondToRequest(
-          requestId: 'request-1',
-          donorId: 'donor-1',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: 'password123');
+    await container
+        .read(requestResponseRepositoryProvider)
+        .respondToRequest(requestId: 'request-1', donorId: 'donor-1');
     await container.read(authProvider.notifier).signOut();
-    await container.read(authProvider.notifier).signIn(
-          email: 'ada@example.com',
-          password: 'password123',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'ada@example.com', password: 'password123');
 
     await tester.pumpWidget(
       screenWith(container, const RequestDetailScreen(requestId: 'request-1')),

@@ -29,10 +29,9 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(container.read(currentUserProvider), isNull);
 
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: 'password123',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: 'password123');
 
     expect(container.read(currentUserProvider)?.id, 'user-2');
     expect(container.read(currentUserProvider)?.email, 'birhanu@example.com');

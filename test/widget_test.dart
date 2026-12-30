@@ -31,7 +31,9 @@ ProviderContainer createContainer() {
 }
 
 void main() {
-  testWidgets('DonoHere app boots into sign in when signed out', (tester) async {
+  testWidgets('DonoHere app boots into sign in when signed out', (
+    tester,
+  ) async {
     final container = createContainer();
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -50,10 +52,9 @@ void main() {
     tester,
   ) async {
     final container = createContainer();
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: 'password123',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: 'password123');
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -67,38 +68,36 @@ void main() {
     expect(find.text('Need an account? Register'), findsNothing);
   });
 
-  testWidgets('redirect guard sends signed-out deep links to sign in, then home after sign in', (
-    tester,
-  ) async {
-    final container = createContainer();
-    final router = container.read(appRouterProvider);
+  testWidgets(
+    'redirect guard sends signed-out deep links to sign in, then home after sign in',
+    (tester) async {
+      final container = createContainer();
+      final router = container.read(appRouterProvider);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const DonoHereApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const DonoHereApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    router.go(AppRoutes.myRequests);
-    await tester.pumpAndSettle();
+      router.go(AppRoutes.myRequests);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Need an account? Register'), findsOneWidget);
-    expect(find.text('My Requests'), findsNothing);
+      expect(find.text('Need an account? Register'), findsOneWidget);
+      expect(find.text('My Requests'), findsNothing);
 
-    await tester.enterText(
-      find.byType(TextFormField).at(0),
-      'birhanu@example.com',
-    );
-    await tester.enterText(
-      find.byType(TextFormField).at(1),
-      'password123',
-    );
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'birhanu@example.com',
+      );
+      await tester.enterText(find.byType(TextFormField).at(1), 'password123');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Home (Open Requests)'), findsOneWidget);
-    expect(find.text('Need an account? Register'), findsNothing);
-  });
+      expect(find.text('Home (Open Requests)'), findsOneWidget);
+      expect(find.text('Need an account? Register'), findsNothing);
+    },
+  );
 }
