@@ -120,7 +120,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   liveRegion: true,
                   child: Text(
                     authState.errorMessage!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
               ],

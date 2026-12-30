@@ -18,9 +18,9 @@ class FirebaseAuthRepository implements AuthRepository {
     required fb.FirebaseAuth firebaseAuth,
     required FirebaseFirestore firestore,
     required SessionStore sessionStore,
-  })  : _firebaseAuth = firebaseAuth,
-        _firestore = firestore,
-        _sessionStore = sessionStore;
+  }) : _firebaseAuth = firebaseAuth,
+       _firestore = firestore,
+       _sessionStore = sessionStore;
 
   final fb.FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
@@ -52,10 +52,7 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<User> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<User> signIn({required String email, required String password}) async {
     try {
       final credential = await _firebaseAuth.signInWithEmailAndPassword(
         email: email.trim(),
