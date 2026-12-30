@@ -55,11 +55,12 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 5. **What leaves the phone without being stored.**
    - Matching queries sent to the REST matching API (`AppConfig.matchingApiBaseUrl`)
      contain request matching parameters (blood type, area, coordinates) to return
-     ranked donor suggestions. In the `production` flavour this is an HTTPS URL
-     supplied at build time (`--dart-define=MATCHING_API_BASE_URL=...`); in the
-     `development` flavour it defaults to `http://10.0.2.2:8081` on the local
-     machine/emulator. Exact server-side logging depends on the REST service
-     deployment.
+     ranked donor suggestions. In the `production` flavour this is the HTTPS URL
+     `https://dono-here.onrender.com` (supplied at build time via
+     `--dart-define=MATCHING_API_BASE_URL=...`); in the `development` flavour it
+     defaults to `http://10.0.2.2:8081` on the local machine/emulator. Exact
+     server-side logging depends on the REST service deployment (Render free Web
+     Service built from `Dockerfile`).
    - Request Assist drafts an outreach message on the device from blood type, units, hospital, urgency and area. Nothing is sent or stored by this feature. "Use text" copies the message to your clipboard.
 
 6. **How to delete it.**
