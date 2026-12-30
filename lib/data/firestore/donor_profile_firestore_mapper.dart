@@ -21,15 +21,16 @@ Map<String, dynamic> donorProfileToFirestore(DonorProfile profile) => {
 };
 
 /// Firestore document -> domain model. Throws [FormatException] on bad data.
-DonorProfile donorProfileFromFirestore(Map<String, dynamic> map) => DonorProfile(
-  id: readString(map, 'id'),
-  userId: readString(map, 'userId'),
-  area: readString(map, 'area'),
-  bloodType: readEnum(map, 'bloodType', BloodType.values),
-  lastDonation: readOptionalDate(map, 'lastDonation'),
-  latitude: readDouble(map, 'latitude'),
-  longitude: readDouble(map, 'longitude'),
-  isAvailable: readBool(map, 'isAvailable'),
-  isVisible: readBool(map, 'isVisible'),
-  updatedAt: readDate(map, 'updatedAt'),
-);
+DonorProfile donorProfileFromFirestore(Map<String, dynamic> map) =>
+    DonorProfile(
+      id: readString(map, 'id'),
+      userId: readString(map, 'userId'),
+      area: readString(map, 'area'),
+      bloodType: readEnum(map, 'bloodType', BloodType.values),
+      lastDonation: readOptionalDate(map, 'lastDonation'),
+      latitude: readDouble(map, 'latitude'),
+      longitude: readDouble(map, 'longitude'),
+      isAvailable: readBool(map, 'isAvailable'),
+      isVisible: readBool(map, 'isVisible'),
+      updatedAt: readDate(map, 'updatedAt'),
+    );

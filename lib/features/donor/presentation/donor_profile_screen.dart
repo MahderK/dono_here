@@ -8,6 +8,7 @@ import '../../../core/widgets/async_state_views.dart';
 import '../../../core/widgets/stale_cache_banner.dart';
 import '../../../domain/models/enums.dart';
 import 'providers/donor_profile_providers.dart';
+import 'providers/location_outcome.dart';
 
 class DonorProfileScreen extends ConsumerWidget {
   const DonorProfileScreen({super.key});
@@ -100,6 +101,8 @@ class _ProfileForm extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
+          // New key when the area changes, so a location result shows up.
+          key: ValueKey('area-${form.area}'),
           initialValue: form.area.isEmpty ? null : form.area,
           isExpanded: true,
           decoration: InputDecoration(
@@ -112,6 +115,13 @@ class _ProfileForm extends ConsumerWidget {
               DropdownMenuItem(value: area, child: Text(area)),
           ],
           onChanged: (value) => notifier.setArea(value ?? ''),
+        ),
+        const SizedBox(height: 8),
+        _LocationSection(
+          outcome: form.locationOutcome,
+          area: form.area,
+          onUseLocation: notifier.useCurrentLocation,
+          onRecover: notifier.recoverFromLocationProblem,
         ),
         const SizedBox(height: 8),
         SwitchListTile(
@@ -162,6 +172,68 @@ class _ProfileForm extends ConsumerWidget {
                 )
               : const Text('Save profile'),
         ),
+      ],
+    );
+  }
+}
+
+/// "Use my current location" button, the result message, and the recovery
+/// action. The location only fills the form; the donor still taps Save.
+class _LocationSection extends StatelessWidget {
+  const _LocationSection({
+    required this.outcome,
+    required this.area,
+    required this.onUseLocation,
+    required this.onRecover,
+  });
+
+  final LocationOutcome outcome;
+  final String area;
+  final VoidCallback onUseLocation;
+  final VoidCallback onRecover;
+
+  @override
+  Widget build(BuildContext context) {
+    final locating = outcome == LocationOutcome.locating;
+    final message = outcome.message(area);
+    final recoveryLabel = outcome.recoveryLabel;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: locating ? null : onUseLocation,
+          icon: locating
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.my_location),
+          label: Text(
+            locating ? 'Finding your location...' : 'Use my current location',
+          ),
+        ),
+        if (message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                style: outcome.isProblem
+                    ? TextStyle(color: Theme.of(context).colorScheme.error)
+                    : null,
+              ),
+            ),
+          ),
+        if (recoveryLabel != null)
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: onRecover,
+            child: Text(recoveryLabel),
+          ),
       ],
     );
   }

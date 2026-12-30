@@ -172,10 +172,28 @@
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
 
+### Final: F2 device location
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI helped with the location feature, its tests, the privacy and accessibility notes, and the review fixes.
+- **What I changed:** Applied the PR review fixes: removed the unused `_NoProfileYetCard` class, added the iOS and macOS location permission descriptions, updated the privacy, accessibility and AI usage documents, and ran analyze and tests.
+- **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
+- **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.
+
 ### Final submission: failure-path and screen tests (F4)
 - **Member:** Wangari Dereje
 - **AI-use level:** 3 (Draft and verify)
 - **Tool:** Claude
+- **Generated files (Claude):** `test/data/local_and_adapter_failure_test.dart`, `test/features/requests/screen_states_test.dart`, `tool/coverage.sh`.
 - **What I changed:** wrapped the `setDocument` call in a closure, using a command Claude gave me.
 - **Error found and how I verified it:** the generated test expected `setDocument` to return a failed Future, but it threw synchronously. `flutter test` failed; after the fix it passed.
-- **Verification:** `flutter analyze --fatal-infos` clean; 176 tests passed; line coverage 80.3% without generated files, before PR #73 was merged.
+- **Verification:** `flutter analyze --fatal-infos` clean; <REAL TEST COUNT> tests passed; line coverage 80.0% without generated files (after merging `main` incl. PR #74).
+
+### Final submission: AI_USAGE conflict resolution (F4)
+- **Member:** Wangari Dereje
+- **AI-use level:** 2
+- **Tool:** Antigravity
+- **Generated files (Antigravity):** drafted the `AI_USAGE.md` merge resolution text (no code or test files changed).
+- **What I changed:** applied the resolution in `C:\Users\Wang\dono_here_share` keeping both F2 and F4 entries and listing F4's generated files, then ran analyze, tests, and coverage.
+- **Error found and how verified:** Antigravity caught that PR #76's F4 entry omitted the generated file names and conflicted with `main` (PR #74), that F3 commit `ae9e65b` still containe 213, and that my first F4 test run (+182) was missing PR #74 (`echo $LASTEXITCODE` returned `1`).
+- **Verification:** checked `AI_USAGE.md` has no conflict markers.

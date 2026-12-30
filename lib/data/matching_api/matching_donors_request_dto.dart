@@ -2,10 +2,7 @@ import '../../domain/models/blood_request.dart';
 
 /// Body for `POST /v1/matching/donors` (see issue #28 for the contract).
 class MatchingDonorsRequestDto {
-  const MatchingDonorsRequestDto({
-    required this.request,
-    this.limit = 20,
-  });
+  const MatchingDonorsRequestDto({required this.request, this.limit = 20});
 
   factory MatchingDonorsRequestDto.fromBloodRequest(
     BloodRequest request, {
