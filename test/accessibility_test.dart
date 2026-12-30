@@ -24,9 +24,8 @@ void main() {
           material_ui.DefaultMaterialLocalizations.delegate,
         ],
         builder: (context, inner) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: inner ?? const SizedBox.shrink(),
         ),
         home: child,
@@ -105,9 +104,8 @@ void main() {
                 material_ui.DefaultMaterialLocalizations.delegate,
               ],
               builder: (context, inner) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2.0)),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: const TextScaler.linear(2.0)),
                 child: inner ?? const SizedBox.shrink(),
               ),
               home: const HomeScreen(),

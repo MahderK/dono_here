@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "42328187840",
+    "firebase_url": "https://dono-here-8e9dc-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "dono-here-8e9dc",
+    "storage_bucket": "dono-here-8e9dc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:42328187840:android:5c521591e2f28d4b899e25",
+        "android_client_info": {
+          "package_name": "com.donohere.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "42328187840-iaj4ddr9tddvcc8knjdtg9p6t2snjqfs.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRO4xTUCFQrQT-k4RnoMqhryz1hwIM_5o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "42328187840-iaj4ddr9tddvcc8knjdtg9p6t2snjqfs.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "42328187840-ajrummvqempsfc29mt7v4rd3rp24es9o.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.donoHere"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,20 +1,22 @@
 # Release checklist — DonoHere
 
-Honest first-pass checklist for Milestone 2 (Issue #37). Update each status as
-items are verified on the tagged release commit; do not mark an item as passing
-unless it is true in the tagged app.
+Honest checklist for the final release (Issue #67 / F8), verified on branch
+`release/final-flavor`. Update each status as items are verified on the tagged
+release commit; do not mark an item as passing unless it is true in the tagged app.
 
 Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 
 ## Identity
-- [ ] Application ID finalized for release — **Not yet:** Android still uses the default package template in `android/app/build.gradle.kts`; confirm final reverse-domain ID before final submission.
-- [x] Version and build number set in `pubspec.yaml` — **Pass:** `version: 1.0.0+1` (`pubspec.yaml`).
-- [ ] Custom app launcher icon added — **Not yet:** still using default Flutter `@mipmap/ic_launcher`.
-- [ ] Custom splash screen added — **Not yet:** still using default Flutter launch theme in `android/app/src/main/res/`.
+- [x] Application IDs finalized — **Pass:** production `com.donohere.app`, development `com.donohere.app.dev` (via `applicationIdSuffix = ".dev"`), `namespace = "com.donohere.app"` in `android/app/build.gradle.kts`; Kotlin `MainActivity` moved to `com.donohere.app`; no `com.example.dono_here` remaining in Android sources.
+- [x] Version and build number set in `pubspec.yaml` — **Pass:** `version: 1.0.0+1` (versionName `1.0.0`, versionCode `1`).
+- [x] Custom app launcher icon added — **Pass:** locally generated blood-drop/heart brand icons (`assets/icon/icon.png`, `icon_dev.png` + adaptive foregrounds) via `flutter_launcher_icons-{production,development}.yaml`; dev uses a darker background and a `DEV` badge.
+- [x] Custom splash screen added — **Pass:** `assets/splash/splash.png` / `splash_dev.png` via `flutter_native_splash-{production,development}.yaml` (light/dark + Android 12 splashes).
 
 ## Configuration
-- [ ] Separate `development` and `production` flavors — **Not yet:** single flavor configured; REST URL is switched via `--dart-define=MATCHING_API_BASE_URL` (`lib/core/config/app_config.dart`).
-- [ ] Production REST endpoint configured — **Not yet:** `AppConfig.matchingApiBaseUrl` defaults to local emulator address `http://10.0.2.2:8080`.
+- [x] Separate `development` and `production` flavours — **Pass:** `flavorDimensions += "environment"`, `productFlavors { development, production }`, launcher labels `DonoHere` and `DonoHere (dev)` via `resValue("string", "app_name", ...)`, `android:label="@string/app_name"`.
+- [x] Firebase apps registered for both packages — **Pass:** `dono-here-8e9dc` has `1:42328187840:android:5c521591e2f28d4b899e25` (`com.donohere.app`) and `1:42328187840:android:ff0ffe7502add78a899e25` (`com.donohere.app.dev`); flavour-specific `google-services.json` under `android/app/src/production/` and `android/app/src/development/`; `lib/firebase_options.dart` dispatches Android options by `AppConfig.flavour`. Stale `android/app/google-services.json` removed.
+- [x] Production REST endpoint configured — **Pass:** `tools/matching_server.dart` deployed on Render (free Web Service built from the repository `Dockerfile` on branch `release/final-flavor`) at `https://dono-here.onrender.com`. Verified `GET /health` → `200 {"status":"ok","service":"dono-here-matching","donors":7}` and `POST /v1/matching/donors` → `200` with 3 ranked matches. `AppConfig` fails closed (`StateError`) for `production` unless `--dart-define=MATCHING_API_BASE_URL=https://dono-here.onrender.com` is supplied. Note: Render free tier may sleep after inactivity (cold start can exceed the client's 10 s timeout; keep-warm ping or timeout increase recommended).
+- [x] Endpoint separation asserted in tests — **Pass:** `test/core/config/app_config_test.dart` covers `development` (emulators `10.0.2.2:9099` / `8080`, local REST `http://10.0.2.2:8081`), `production` (real Firebase, required REST URL), and `MATCHING_API_BASE_URL` override precedence.
 - [x] Firestore security rules written and committed — **Pass:** `firestore.rules` enforces auth, owner-only writes, donor visibility checks, valid enums, and default-deny (`allow read, write: if false`).
 - [x] Firestore security rules tested against emulator — **Pass:** `rules_test/` suite passes **7/7** tests (PR `#78`).
 - [x] Production Firestore rules deployed & verified against Firebase project — **Pass:** published to `dono-here-8e9dc` and confirmed via real-device registration on SM A065F (2026-12-23 & 2026-12-27).
@@ -22,9 +24,9 @@ Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 - [ ] Debug prints/logging stripped for release builds — **Not yet:** audit before final release build.
 
 ## Quality
-- [x] Static analysis clean (`flutter analyze --fatal-infos`) — **Pass:** 0 issues reported on `main` / PR branches.
-- [x] Automated tests pass (`flutter test`) — **Pass:** unit and widget tests cover domain models, Firestore repositories/mappers, REST matching contract, local cache (PR #45), and UI state widgets (PR #47).
-- [x] Loading, error, and empty states use shared accessible widgets — **Pass:** `LoadingStateView`, `ErrorStateView` (with Retry), and `EmptyStateView` are used on the 5 data-backed screens (Home, Donor Profile, My Requests, Request Detail, Nearby Donors; PR #47 / #34 and F1); Sign In / Register and Create Request are form screens with validation, inline errors, and a submitting spinner / SnackBar.
+- [x] Static analysis clean (`flutter analyze --fatal-infos`) — **Pass:** 0 issues reported.
+- [x] Automated tests pass (`flutter test`) — **Pass:** 211/211 tests passed, including flavour config and matching-server `PORT` tests.
+- [x] Loading, error, and empty states use shared accessible widgets — **Pass:** `LoadingStateView`, `ErrorStateView` (with Retry), and `EmptyStateView` are used on the 5 data-backed screens (Home, Donor Profile, My Requests, Request Detail, Nearby Donors); Sign In / Register and Create Request are form screens with validation, inline errors, and a submitting spinner / SnackBar.
 - [ ] Full manual TalkBack audit on device — **Not yet:** see `ACCESSIBILITY.md`.
 - [ ] Large font (200% text scale) audit completed — **Not yet:** see `ACCESSIBILITY.md`.
 - [ ] Both light and dark themes supported and tested — **Not yet on `main`:** implemented in open PR `#72` (F7); flip to `[x]` once merged.
@@ -33,9 +35,15 @@ Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 - [x] Refused permissions flow verified (automated) — **Pass (fake service); phone check open:** `ACCESS_COARSE_LOCATION` added in PR `#74` (F2) with `FakeLocationService` tests covering denied, permanently denied, service disabled, timeout, unknown, and outside Addis Ababa; physical-device check still open.
 
 ## Build
-- [ ] Release keystore created and backed up outside git — **Not yet:** Android release builds are not signed with a production keystore yet.
-- [ ] Obfuscated release build (`--obfuscate --split-debug-info=...`) tested — **Not yet:** scheduled for final release week.
-- [ ] Release APK/AAB size recorded — **Not yet:** not measured yet.
+- [x] Release keystore created and backed up outside git — **Pass:** `~/Keys/donohere-release.jks` (RSA 2048, alias `donohere`, 10,000-day validity), backed up to `~/Keys/backups/donohere-release-backup-1.jks` and `~/.android/donohere-release-backup-2.jks` (identical SHA-256 `c927d8ba…`), with untracked `android/key.properties` ignored by `android/.gitignore:12`; `git check-ignore -v android/key.properties` confirmed. Gradle fails closed if `key.properties` is missing for `assembleProductionRelease` / `bundleProductionRelease`.
+- [x] Release build configured with R8 + resource shrinking — **Pass:** `isMinifyEnabled = true`, `isShrinkResources = true`, `proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")`.
+- [x] Obfuscated release build (`--obfuscate --split-debug-info=build/symbols`) tested — **Pass:** `app-production-release.aab` built obfuscated from `release/final-flavor` `f5443ab`, symbols written to `build/symbols/`.
+- [x] Signed production APK/AAB built, installed, sizes and signing identity recorded — **Pass:** built from `release/final-flavor` `f5443ab` by a group member with `--dart-define=FLAVOUR=production --dart-define=MATCHING_API_BASE_URL=https://dono-here.onrender.com`:
+  - APK `build/app/outputs/flutter-apk/app-production-release.apk` — **64,724,924 bytes (61.73 MB)**
+  - AAB `build/app/outputs/bundle/productionRelease/app-production-release.aab` — **60,957,741 bytes (58.13 MB, obfuscated)**
+  - `apksigner verify --print-certs`: `CN=DonoHere, OU=Software Engineering, O=AAIT, L=Addis Ababa, ST=Addis Ababa, C=ET`, SHA-256 `6ef56fcd231221ec75d094ffd145797a4af4cbd3bb98fc58e44e5afd94f9322f` (matches `~/Keys/donohere-release.jks`).
+  - `aapt2 dump badging`: `package: name='com.donohere.app' versionCode='1' versionName='1.0.0' targetSdkVersion='36' application-label:'DonoHere'`.
+  - Installed via `adb install -r` → Success on Samsung SM A065F (Android 16); after force-close/reopen the user stayed signed in and the saved blood request was still present.
 
 ## Privacy
 - [x] `PRIVACY.md` updated and cross-checked with code — **Pass:** updated for F2 (`ACCESS_COARSE_LOCATION`) and F3 (`Request Assist`), matching `firestore.rules`, `lib/data/firestore/`, `lib/data/local/`, and `android/app/src/main/AndroidManifest.xml`.
@@ -43,9 +51,9 @@ Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 - [ ] In-app account/data deletion flow — **Not yet:** `firestore.rules` currently sets `allow delete: if false` on `users/{userId}` (owners can delete their own `donorProfiles`, `bloodRequests`, and `requestResponses`).
 
 ## Distribution
-- [ ] Signed APK or internal test track prepared with tester install instructions — **Not yet:** scheduled for final submission.
+- [x] Signed APK prepared for distribution — **Pass:** signed `app-production-release.apk` (61.73 MB) verified and installed on Samsung SM A065F (Android 16); attach this file to the `final` GitHub Release. Internal test track not yet used.
 
 ## After release
 - [ ] Crash reporting configured (e.g. Crashlytics) — **Not yet.**
 - [ ] Tester feedback collected and triaged — **Not yet.**
-- [ ] Final release commit tagged and pushed — **Not yet:** `m2` tag tracked in issue #24 / #38.
+- [ ] Final release commit tagged and pushed — **Not yet:** `m1` and `m2` tags untouched; `final` tag pushed only after all gates pass.
