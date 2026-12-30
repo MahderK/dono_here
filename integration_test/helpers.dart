@@ -31,7 +31,10 @@ Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
 
 Future<void> tap(WidgetTester tester, Finder finder) async {
   for (var i = 0; i < 10 && finder.evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(ListView).last, const Offset(0, -250));
+    final list = find.byType(ListView);
+    if (list.evaluate().isNotEmpty) {
+      await tester.drag(list.last, const Offset(0, -250));
+    }
     await tester.pump(const Duration(milliseconds: 300));
   }
   await pumpUntilFound(tester, finder);
@@ -100,16 +103,21 @@ Future<void> openMyRequest(WidgetTester tester, String hospital) async {
 Future<void> clearEmulators() async {
   final project = Firebase.app().options.projectId;
   const host = AppConfig.firebaseEmulatorHost;
-  await http.delete(
+  await expectCleared(
     Uri.parse(
       'http://$host:${AppConfig.firebaseFirestoreEmulatorPort}'
       '/emulator/v1/projects/$project/databases/(default)/documents',
     ),
   );
-  await http.delete(
+  await expectCleared(
     Uri.parse(
       'http://$host:${AppConfig.firebaseAuthEmulatorPort}'
       '/emulator/v1/projects/$project/accounts',
     ),
   );
+}
+
+Future<void> expectCleared(Uri url) async {
+  final response = await http.delete(url);
+  expect(response.statusCode, anyOf(200, 204), reason: 'Wipe failed: $url');
 }

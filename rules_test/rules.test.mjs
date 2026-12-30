@@ -9,7 +9,7 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({
   projectId: 'demo-donohere',
-  firestore: { rules: readFileSync('../firestore.rules', 'utf8') },
+  firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
 });
 after(() => env.cleanup());
 

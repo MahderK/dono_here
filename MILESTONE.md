@@ -8,24 +8,22 @@
 
 ### Done
 
-| #   | Proposal user story                                     | Implemented data source & evidence                                                                                                                                                                                                                                                                |
-| --- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Register / sign in; session survives restart            | **Firebase Auth** + Firestore `users`; `FirebaseAuthRepository` persists the signed-in profile in `SharedPreferencesSessionStore` so the router guard resolves the session after a restart without a network round trip (`lib/data/repositories/firebase_auth_repository.dart`, `lib/main.dart`). |
-| 2   | Donor profile (blood type, area, availability)          | **Firestore `donorProfiles`** via `FirestoreDonorRepository`, wrapped in `CachedDonorRepository` (`lib/main.dart` overrides `donorRemoteProvider`). Coordinates are rounded to ~1 km for other users.                                                                                             |
-| 3   | Post a blood request / see my requests                  | **Firestore `bloodRequests`** via `FirestoreBloodRequestRepository`, wrapped in `CachedBloodRequestRepository` (`firestoreRequestOverrides` overrides `bloodRequestRemoteProvider`, `lib/core/providers/repository_providers.dart` applies the Drift decorator).                                  |
-| 4   | Nearby donors matching the blood type                   | **REST** `RestMatchingRepository` → bundled `tools/matching_server.dart` (`POST /v1/matching/donors`), with typed error handling and retry UI.                                                                                                                                                    |
-| 5   | Donor sees open requests near them, matching their type | **Local Drift cache of open requests + Firestore sync**: `CachedBloodRequestRepository.getOpenRequests()` caches every live read and serves the Drift copy offline; `filterRequestsForDonor` applies the blood-type/area filter.                                                                  |
-| 6   | Respond to a request                                    | **Firestore `requestResponses`** via `FirestoreRequestResponseRepository`; duplicate responses are prevented.                                                                                                                                                                                     |
-| 7   | Suggest the most suitable donors                        | **REST** ranked response from `MatchingRepository.findDonorsFor` (same endpoint as story 4; exact compatibility, same area, and shorter haversine distance rank higher).                                                                                                                          |
-| 8   | Mark a request fulfilled                                | **Firestore `bloodRequests`** via `saveRequest(request.copyWith(status: RequestStatus.fulfilled))`, which also updates the Drift cache.                                                                                                                                                           |
+| # | Proposal user story | Implemented data source & evidence |
+|---|---|---|
+| 1 | Register / sign in; session survives restart | **Firebase Auth** + Firestore `users`; `FirebaseAuthRepository` persists the signed-in profile in `SharedPreferencesSessionStore` so the router guard resolves the session after a restart without a network round trip (`lib/data/repositories/firebase_auth_repository.dart`, `lib/main.dart`). |
+| 2 | Donor profile (blood type, area, availability) | **Firestore `donorProfiles`** via `FirestoreDonorRepository`, wrapped in `CachedDonorRepository` (`lib/main.dart` overrides `donorRemoteProvider`). Coordinates are rounded to ~1 km for other users. |
+| 3 | Post a blood request / see my requests | **Firestore `bloodRequests`** via `FirestoreBloodRequestRepository`, wrapped in `CachedBloodRequestRepository` (`firestoreRequestOverrides` overrides `bloodRequestRemoteProvider`, `lib/core/providers/repository_providers.dart` applies the Drift decorator). |
+| 4 | Nearby donors matching the blood type | **REST** `RestMatchingRepository` → bundled `tools/matching_server.dart` (`POST /v1/matching/donors`), with typed error handling and retry UI. |
+| 5 | Donor sees open requests near them, matching their type | **Local Drift cache of open requests + Firestore sync**: `CachedBloodRequestRepository.getOpenRequests()` caches every live read and serves the Drift copy offline; `filterRequestsForDonor` applies the blood-type/area filter. |
+| 6 | Respond to a request | **Firestore `requestResponses`** via `FirestoreRequestResponseRepository`; duplicate responses are prevented. |
+| 7 | Suggest the most suitable donors | **REST** ranked response from `MatchingRepository.findDonorsFor` (same endpoint as story 4; exact compatibility, same area, and shorter haversine distance rank higher). |
+| 8 | Mark a request fulfilled | **Firestore `bloodRequests`** via `saveRequest(request.copyWith(status: RequestStatus.fulfilled))`, which also updates the Drift cache. |
 
 **Local persistence (active in `main.dart`, not bypassed):**
-
 - `SharedPreferencesSessionStore` for the signed-in session, plus Firestore offline persistence (`Settings(persistenceEnabled: true)`).
 - `AppDatabase` (Drift) + `DriftLocalCacheService` wrapped around the Firestore donor and blood-request repositories by `CachedDonorRepository` and `CachedBloodRequestRepository`. Remote reads/writes populate SQLite; when Firestore is unreachable, the cached copy is returned and `StaleCacheBanner` announces "Offline — showing cached data saved <date>" via `bloodRequestCacheStatusProvider` (Home, My Requests) and `donorCacheStatusProvider` (Home, Donor Profile).
 
 **Docs & reproducibility:**
-
 - `README.md` documents Firebase setup and how to start the included matching server (`dart run tools/matching_server.dart --port 8080`), verify `/health`, call `POST /v1/matching/donors`, and point the app at it with `--dart-define=MATCHING_API_BASE_URL`.
 - `RELEASE.md`, `PRIVACY.md`, `ACCESSIBILITY.md` contain honest first-pass checklists (`#37`); `AI_USAGE.md` records M2 AI assistance per member.
 
@@ -38,16 +36,16 @@
 
 ### Data-source map (frozen in #25)
 
-| #   | M2 user story                                           | Primary source                                           | Repository interface → methods                                                                                                                                     | Owner   | Work     |
-| --- | ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------- |
-| 1   | Register / sign in; session survives restart            | **Firebase** (Auth)                                      | `AuthRepository` → `currentUser`, `signIn`, `register`, `signOut`; `UserRepository` → `getUser`, `saveUser`; `SessionStore` → `readUserId`, `writeUserId`, `clear` | Siham   | #30, #31 |
-| 2   | Donor profile (blood type, area, availability)          | **Firebase** (Firestore `donorProfiles`)                 | `DonorRepository` → `getDonorProfile`, `getByUserId`, `getAvailableDonors`, `saveDonorProfile`; cached by `LocalCache`                                             | Liya    | #33      |
-| 3   | Post a blood request / see my requests                  | **Firebase** (Firestore `bloodRequests`)                 | `BloodRequestRepository` → `saveRequest`, `getRequest`, `getRequestsByRequester`, `getOpenRequests`; cached by `LocalCache`                                        | Wangari | #32      |
-| 4   | Nearby donors matching the blood type                   | **REST**                                                 | `MatchingRepository.findDonorsFor(request)` — ranked best match first                                                                                              | Mahder  | #28, #29 |
-| 5   | Donor sees open requests near them, matching their type | **Local** (Drift cache of open requests; Firestore sync) | `BloodRequestRepository.getOpenRequests` + `LocalCache` → `readOpenRequests`, `writeOpenRequests`; client-side type/area filter                                    | Maedot  | #26, #27 |
-| 6   | Respond to a request                                    | **Firebase** (Firestore `requestResponses`)              | `RequestResponseRepository` → `getResponses(requestId)`, `respondToRequest({requestId, donorId})`                                                                  | Wangari | #32      |
-| 7   | Suggest the most suitable donors                        | **REST**                                                 | `MatchingRepository.findDonorsFor(request)` (same ranked response; no separate method)                                                                             | Mahder  | #28, #29 |
-| 8   | Mark a request fulfilled                                | **Firebase** (Firestore `bloodRequests`)                 | `BloodRequestRepository.saveRequest(request.copyWith(status: fulfilled))`                                                                                          | Wangari | #32      |
+| # | M2 user story | Primary source | Repository interface → methods | Owner | Work |
+|---|---|---|---|---|---|
+| 1 | Register / sign in; session survives restart | **Firebase** (Auth) | `AuthRepository` → `currentUser`, `signIn`, `register`, `signOut`; `UserRepository` → `getUser`, `saveUser`; `SessionStore` → `readUserId`, `writeUserId`, `clear` | Siham | #30, #31 |
+| 2 | Donor profile (blood type, area, availability) | **Firebase** (Firestore `donorProfiles`) | `DonorRepository` → `getDonorProfile`, `getByUserId`, `getAvailableDonors`, `saveDonorProfile`; cached by `LocalCache` | Liya | #33 |
+| 3 | Post a blood request / see my requests | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository` → `saveRequest`, `getRequest`, `getRequestsByRequester`, `getOpenRequests`; cached by `LocalCache` | Wangari | #32 |
+| 4 | Nearby donors matching the blood type | **REST** | `MatchingRepository.findDonorsFor(request)` — ranked best match first | Mahder | #28, #29 |
+| 5 | Donor sees open requests near them, matching their type | **Local** (Drift cache of open requests; Firestore sync) | `BloodRequestRepository.getOpenRequests` + `LocalCache` → `readOpenRequests`, `writeOpenRequests`; client-side type/area filter | Maedot | #26, #27 |
+| 6 | Respond to a request | **Firebase** (Firestore `requestResponses`) | `RequestResponseRepository` → `getResponses(requestId)`, `respondToRequest({requestId, donorId})` | Wangari | #32 |
+| 7 | Suggest the most suitable donors | **REST** | `MatchingRepository.findDonorsFor(request)` (same ranked response; no separate method) | Mahder | #28, #29 |
+| 8 | Mark a request fulfilled | **Firebase** (Firestore `bloodRequests`) | `BloodRequestRepository.saveRequest(request.copyWith(status: fulfilled))` | Wangari | #32 |
 
 ---
 
@@ -55,13 +53,13 @@
 
 20 pull requests were merged after the `m1` tag (#39–#58), with 0 unreviewed merges; all 5 members authored and reviewed PRs.
 
-| Member             | GitHub         | PRs authored (Milestone 2)                                                                                                                                                                                                                                                                                                                                                        | PRs reviewed                                                   |
-| ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Mahder Kassaw**  | `MahderK`      | [#39](https://github.com/MahderK/dono_here/pull/39), [#40](https://github.com/MahderK/dono_here/pull/40), [#41](https://github.com/MahderK/dono_here/pull/41), [#49](https://github.com/MahderK/dono_here/pull/49), [#51](https://github.com/MahderK/dono_here/pull/51)                                                                                                           | Reviewed teammates' PRs; no PR merged without a review comment |
-| **Maedot Berhanu** | `Maedotbbb`    | [#45](https://github.com/MahderK/dono_here/pull/45), [#46](https://github.com/MahderK/dono_here/pull/46), [#47](https://github.com/MahderK/dono_here/pull/47), [#52](https://github.com/MahderK/dono_here/pull/52), [#56](https://github.com/MahderK/dono_here/pull/56), [#57](https://github.com/MahderK/dono_here/pull/57), [#58](https://github.com/MahderK/dono_here/pull/58) | Reviewed teammates' PRs; no PR merged without a review comment |
-| **Liya Belay**     | `LeaBelay`     | [#42](https://github.com/MahderK/dono_here/pull/42), [#53](https://github.com/MahderK/dono_here/pull/53), [#54](https://github.com/MahderK/dono_here/pull/54)                                                                                                                                                                                                                     | Reviewed teammates' PRs; no PR merged without a review comment |
-| **Wangari Dereje** | `Wangari`      | [#43](https://github.com/MahderK/dono_here/pull/43), [#50](https://github.com/MahderK/dono_here/pull/50), [#55](https://github.com/MahderK/dono_here/pull/55)                                                                                                                                                                                                                     | Reviewed teammates' PRs; no PR merged without a review comment |
-| **Siham Tewekel**  | `siham-collab` | [#44](https://github.com/MahderK/dono_here/pull/44), [#48](https://github.com/MahderK/dono_here/pull/48), [#58](https://github.com/MahderK/dono_here/pull/58)                                                                                                                                                                                                                     | Reviewed teammates' PRs; no PR merged without a review comment |
+| Member | GitHub | PRs authored (Milestone 2) | PRs reviewed |
+|---|---|---|---|
+| **Mahder Kassaw** | `MahderK` | [#39](https://github.com/MahderK/dono_here/pull/39), [#40](https://github.com/MahderK/dono_here/pull/40), [#41](https://github.com/MahderK/dono_here/pull/41), [#49](https://github.com/MahderK/dono_here/pull/49), [#51](https://github.com/MahderK/dono_here/pull/51) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Maedot Berhanu** | `Maedotbbb` | [#45](https://github.com/MahderK/dono_here/pull/45), [#46](https://github.com/MahderK/dono_here/pull/46), [#47](https://github.com/MahderK/dono_here/pull/47), [#52](https://github.com/MahderK/dono_here/pull/52), [#56](https://github.com/MahderK/dono_here/pull/56), [#57](https://github.com/MahderK/dono_here/pull/57), [#58](https://github.com/MahderK/dono_here/pull/58) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Liya Belay** | `LeaBelay` | [#42](https://github.com/MahderK/dono_here/pull/42), [#53](https://github.com/MahderK/dono_here/pull/53), [#54](https://github.com/MahderK/dono_here/pull/54) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Wangari Dereje** | `Wangari` | [#43](https://github.com/MahderK/dono_here/pull/43), [#50](https://github.com/MahderK/dono_here/pull/50), [#55](https://github.com/MahderK/dono_here/pull/55) | Reviewed teammates' PRs; no PR merged without a review comment |
+| **Siham Tewekel** | `siham-collab` | [#44](https://github.com/MahderK/dono_here/pull/44), [#48](https://github.com/MahderK/dono_here/pull/48), [#58](https://github.com/MahderK/dono_here/pull/58) | Reviewed teammates' PRs; no PR merged without a review comment |
 
 ### Individual Contributions
 
@@ -75,15 +73,15 @@
 
 ## 3. Group Self-Score (Mini-Rubric)
 
-| Criterion                                                   | Max | Self-Score     | Evidence                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------------------- | --- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local persistence (session + offline lists survive restart) | 2   | 2              | `SharedPreferencesSessionStore` + Firebase Auth session; Drift `AppDatabase` wired into `main.dart` via `CachedDonorRepository` / `CachedBloodRequestRepository` around the Firestore remotes, with `StaleCacheBanner` offline status; unit tests in `test/core/providers/`, `test/data/repositories/cached_repositories_test.dart`, `test/data/local/`. |
-| Data sources (Firebase + runnable REST service)             | 2   | 2              | Firebase Auth and Firestore `users`, `donorProfiles`, `bloodRequests`, `requestResponses` with committed security rules; bundled runnable matching server in `tools/` consumed by `RestMatchingRepository`, verified end to end in `test/tools/matching_server_test.dart`.                                                                               |
-| Tests, analyzer, and coverage                               | 2   | 2              | `flutter analyze --fatal-infos`: no issues; `flutter test`: 165 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.1% including them).                                                                                                                                                                                 |
-| README / setup reproducibility                              | 1   | 1              | `README.md` gives Flutter prerequisites, Firebase setup, exact commands to start and curl the included matching server, `--dart-define` instructions for emulator/desktop/LAN/deployed, and error behavior.                                                                                                                                              |
-| Individual oral check (recorded per member)                 | 3   | _(Pending TA)_ | Assessed individually by the TA; individual check postponed to the lab.                                                                                                                                                                                                                                                                                  |
+| Criterion | Max | Self-Score | Evidence |
+|---|---|---|---|
+| Local persistence (session + offline lists survive restart) | 2 | 2 | `SharedPreferencesSessionStore` + Firebase Auth session; Drift `AppDatabase` wired into `main.dart` via `CachedDonorRepository` / `CachedBloodRequestRepository` around the Firestore remotes, with `StaleCacheBanner` offline status; unit tests in `test/core/providers/`, `test/data/repositories/cached_repositories_test.dart`, `test/data/local/`. |
+| Data sources (Firebase + runnable REST service) | 2 | 2 | Firebase Auth and Firestore `users`, `donorProfiles`, `bloodRequests`, `requestResponses` with committed security rules; bundled runnable matching server in `tools/` consumed by `RestMatchingRepository`, verified end to end in `test/tools/matching_server_test.dart`. |
+| Tests, analyzer, and coverage | 2 | 2 | `flutter analyze --fatal-infos`: no issues; `flutter test`: 165 passed; `flutter test --coverage`: 79.9% line coverage excluding generated files (63.1% including them). |
+| README / setup reproducibility | 1 | 1 | `README.md` gives Flutter prerequisites, Firebase setup, exact commands to start and curl the included matching server, `--dart-define` instructions for emulator/desktop/LAN/deployed, and error behavior. |
+| Individual oral check (recorded per member) | 3 | *(Pending TA)* | Assessed individually by the TA; individual check postponed to the lab. |
 
-**Group Deliverable Self-Score:** 7 / 7 _(+ 3 points pending individual oral check)_
+**Group Deliverable Self-Score:** 7 / 7 *(+ 3 points pending individual oral check)*
 
 ---
 
@@ -96,34 +94,28 @@ Finish the open release checks in `RELEASE.md` and `ACCESSIBILITY.md` (custom la
 ## 5. Verification Output
 
 ### `flutter analyze --fatal-infos`
-
 ```text
 Analyzing dono_here...
 No issues found!
 ```
 
 ### `flutter test`
-
 ```text
 00:52 +165: All tests passed!
 ```
 
 ### Coverage command and figure
-
 ```bash
 flutter test --coverage
 ```
-
 Line coverage from `coverage/lcov.info`: **79.9% excluding generated files** (`*.g.dart`, `*.freezed.dart`: 1423/1780 lines), **63.1% including generated files** (1707/2707 lines).
 
 ### Matching server smoke check
-
 ```bash
 dart run tools/matching_server.dart --port 8080
 curl http://localhost:8080/health
 # {"status":"ok","service":"dono-here-matching","donors":7}
 ```
-
 `flutter test test/tools/matching_server_test.dart` binds a real `HttpServer` and calls it through `RestMatchingRepository` (health, ranked matches, and structured 400 errors).
 
 ### Physical-device restart & REST verification (Issue #60 / F1)
@@ -145,15 +137,13 @@ curl http://localhost:8080/health
   - **`StaleCacheBanner` observation (honest note):** No `"Offline — showing cached data saved ..."` banner appeared in Airplane mode because Firestore's built-in offline persistence (`Settings(persistenceEnabled: true)`) served cached reads without throwing, so the `Cached*Repository` catch block did not trigger. The Drift fallback path remains covered by automated tests in `test/core/providers/` and `test/data/repositories/cached_repositories_test.dart`.
 
 ---
-
 ---
 
-# Milestone 1 — Dono Here _(archived, tag `m1`)_
+# Milestone 1 — Dono Here *(archived, tag `m1`)*
 
 ## 1. What Is Done / Not Done
 
 ### Done
-
 - **T0 — Repo & Flutter bootstrap:** Feature-first folder structure, `flutter_riverpod`, `go_router`, `freezed`, and strict linting configured.
 - **T1 — Core navigation & app shell:** All 7 proposal screens reachable via `go_router` with `StatefulShellRoute.indexedStack` bottom navigation and `:id` path parameters.
 - **T2 — Domain models & repositories:** `freezed` models (`User`, `DonorProfile`, `BloodRequest`, `RequestResponse`) and in-memory repository implementations behind abstract interfaces.
@@ -166,20 +156,19 @@ curl http://localhost:8080/health
 - **T9 — Documentation:** `MILESTONE.md` and `AI_USAGE.md` completed.
 
 ### Not Done
-
 - None for Milestone 1 scope. (Persistent backend/Firebase integration, real GPS distance calculation, and push notifications were planned for Milestone 2.)
 
 ---
 
 ## 2. Team Contributions & Pull Requests
 
-| Member             | GitHub         | PRs Authored                                                                                                                                                                                                                                                                            | PRs Reviewed                                                                                                                                                                                                       |
-| ------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Mahder Kassaw**  | `MahderK`      | [#13](https://github.com/MahderK/dono_here/pull/13), [#15](https://github.com/MahderK/dono_here/pull/15), [#19](https://github.com/MahderK/dono_here/pull/19) _(+ commits in [#20](https://github.com/MahderK/dono_here/pull/20), [#21](https://github.com/MahderK/dono_here/pull/21))_ | [#14](https://github.com/MahderK/dono_here/pull/14), [#17](https://github.com/MahderK/dono_here/pull/17), [#20](https://github.com/MahderK/dono_here/pull/20), [#22](https://github.com/MahderK/dono_here/pull/22) |
-| **Maedot**         | `Maedotbbb`    | [#14](https://github.com/MahderK/dono_here/pull/14), _(docs PR)_                                                                                                                                                                                                                        | [#13](https://github.com/MahderK/dono_here/pull/13), [#17](https://github.com/MahderK/dono_here/pull/17), [#21](https://github.com/MahderK/dono_here/pull/21)                                                      |
-| **Siham Tewekel**  | `siham-collab` | [#20](https://github.com/MahderK/dono_here/pull/20), [#21](https://github.com/MahderK/dono_here/pull/21)                                                                                                                                                                                | [#13](https://github.com/MahderK/dono_here/pull/13), [#15](https://github.com/MahderK/dono_here/pull/15), [#16](https://github.com/MahderK/dono_here/pull/16), [#19](https://github.com/MahderK/dono_here/pull/19) |
-| **Liya Belay**     | `LeaBelay`     | [#18](https://github.com/MahderK/dono_here/pull/18), [#22](https://github.com/MahderK/dono_here/pull/22)                                                                                                                                                                                | [#14](https://github.com/MahderK/dono_here/pull/14), [#16](https://github.com/MahderK/dono_here/pull/16), [#19](https://github.com/MahderK/dono_here/pull/19)                                                      |
-| **Wangari Dereje** | `wang-i`       | [#16](https://github.com/MahderK/dono_here/pull/16), [#17](https://github.com/MahderK/dono_here/pull/17)                                                                                                                                                                                | [#15](https://github.com/MahderK/dono_here/pull/15), [#18](https://github.com/MahderK/dono_here/pull/18)                                                                                                           |
+| Member | GitHub | PRs Authored | PRs Reviewed |
+|---|---|---|---|
+| **Mahder Kassaw** | `MahderK` | [#13](https://github.com/MahderK/dono_here/pull/13), [#15](https://github.com/MahderK/dono_here/pull/15), [#19](https://github.com/MahderK/dono_here/pull/19) *(+ commits in [#20](https://github.com/MahderK/dono_here/pull/20), [#21](https://github.com/MahderK/dono_here/pull/21))* | [#14](https://github.com/MahderK/dono_here/pull/14), [#17](https://github.com/MahderK/dono_here/pull/17), [#20](https://github.com/MahderK/dono_here/pull/20), [#22](https://github.com/MahderK/dono_here/pull/22) |
+| **Maedot** | `Maedotbbb` | [#14](https://github.com/MahderK/dono_here/pull/14), *(docs PR)* | [#13](https://github.com/MahderK/dono_here/pull/13), [#17](https://github.com/MahderK/dono_here/pull/17), [#21](https://github.com/MahderK/dono_here/pull/21) |
+| **Siham Tewekel** | `siham-collab` | [#20](https://github.com/MahderK/dono_here/pull/20), [#21](https://github.com/MahderK/dono_here/pull/21) | [#13](https://github.com/MahderK/dono_here/pull/13), [#15](https://github.com/MahderK/dono_here/pull/15), [#16](https://github.com/MahderK/dono_here/pull/16), [#19](https://github.com/MahderK/dono_here/pull/19) |
+| **Liya Belay** | `LeaBelay` | [#18](https://github.com/MahderK/dono_here/pull/18), [#22](https://github.com/MahderK/dono_here/pull/22) | [#14](https://github.com/MahderK/dono_here/pull/14), [#16](https://github.com/MahderK/dono_here/pull/16), [#19](https://github.com/MahderK/dono_here/pull/19) |
+| **Wangari Dereje** | `wang-i` | [#16](https://github.com/MahderK/dono_here/pull/16), [#17](https://github.com/MahderK/dono_here/pull/17) | [#15](https://github.com/MahderK/dono_here/pull/15), [#18](https://github.com/MahderK/dono_here/pull/18) |
 
 ### Individual Contributions
 
@@ -193,15 +182,15 @@ curl http://localhost:8080/health
 
 ## 3. Group Self-Score (Milestone 1)
 
-| Criterion                                                     | Max | Self-Score     | Evidence                                                                                                                                                              |
-| ------------------------------------------------------------- | --- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All proposed screens present and navigable                    | 3   | 3              | All 7 proposal screens wired in `go_router` with `StatefulShellRoute.indexedStack` bottom navigation and `:id` path parameters (PR #14, #16–#22).                     |
-| Feature-first structure; state in providers, not widgets      | 2   | 2              | `lib/core` and `lib/features/<feature>/{domain,data,presentation}`, with `freezed` models, abstract in-memory repositories, and Riverpod providers (PR #13, #15–#22). |
-| Tests present; analyser and tests clean                       | 1   | 1              | Unit and widget tests cover repositories, providers, and UI flows; `flutter analyze --fatal-infos` and `flutter test` pass (PR #15, #18–#22).                         |
-| Repository hygiene: branches, pull requests, readable history | 1   | 1              | Feature branches, reviewed by teammates, merged via PRs (#13–#22).                                                                                                    |
-| Individual oral check (recorded per member)                   | 3   | _(Pending TA)_ | Assessed individually by the TA in the lab following Milestone 1.                                                                                                     |
+| Criterion | Max | Self-Score | Evidence |
+|---|---|---|---|
+| All proposed screens present and navigable | 3 | 3 | All 7 proposal screens wired in `go_router` with `StatefulShellRoute.indexedStack` bottom navigation and `:id` path parameters (PR #14, #16–#22). |
+| Feature-first structure; state in providers, not widgets | 2 | 2 | `lib/core` and `lib/features/<feature>/{domain,data,presentation}`, with `freezed` models, abstract in-memory repositories, and Riverpod providers (PR #13, #15–#22). |
+| Tests present; analyser and tests clean | 1 | 1 | Unit and widget tests cover repositories, providers, and UI flows; `flutter analyze --fatal-infos` and `flutter test` pass (PR #15, #18–#22). |
+| Repository hygiene: branches, pull requests, readable history | 1 | 1 | Feature branches, reviewed by teammates, merged via PRs (#13–#22). |
+| Individual oral check (recorded per member) | 3 | *(Pending TA)* | Assessed individually by the TA in the lab following Milestone 1. |
 
-**Milestone 1 Group Deliverable Self-Score:** 7 / 7 _(+ 3 points pending individual oral check)_
+**Milestone 1 Group Deliverable Self-Score:** 7 / 7 *(+ 3 points pending individual oral check)*
 
 ---
 
@@ -214,35 +203,17 @@ Wrote unit and widget tests alongside each feature PR and aligned on `.gitignore
 ## 5. Verification Output (Milestone 1)
 
 ### `flutter analyze --fatal-infos`
-
 ```text
 Analyzing dono_here...
 No issues found! (ran in 5.2s)
 ```
 
 ### `flutter test`
-
 ```text
 00:24 +65: All tests passed!
 ```
 
-## Firestore security rules tests (F5)
+## Final submission: F5 tests
 
-Command:
-
-```bash
-npx -y firebase-tools@14 emulators:exec --only firestore --project demo-donohere "npm --prefix rules_test test"
-```
-
-Output (30 December 2026):
-
-```
-ℹ tests 7
-ℹ suites 0
-ℹ pass 7
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 1722.686208
-```
+- Firestore rules tests (30 December 2026): 7 passed, 0 failed.
+- Integration tests: written, not yet run.

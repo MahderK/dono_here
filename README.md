@@ -224,22 +224,31 @@ test/                       # Unit, widget, and matching-server HTTP tests
 
 ## Running the rules and integration tests
 
-Rules tests (needs Node, Java and the Firebase CLI):
+Rules tests need Node 24.12 or newer and Java 21:
 
 ```bash
 npm --prefix rules_test install
-firebase emulators:exec --only firestore --project demo-donohere "npm --prefix rules_test test"
+npx -y firebase-tools@14 emulators:exec --only firestore --project demo-donohere "npm --prefix rules_test test"
 ```
 
-Integration tests on an iOS simulator:
+Integration tests need an Android device or iOS simulator. Start these in two terminals:
 
 ```bash
-firebase emulators:start --only auth,firestore          # terminal 1
-dart run tools/matching_server.dart --port 8081         # terminal 2
-flutter test integration_test/stories_test.dart -d <device-id> \
-  --dart-define=USE_FIREBASE_EMULATOR=true \
-  --dart-define=FIREBASE_EMULATOR_HOST=localhost
+npx -y firebase-tools@14 emulators:start --only auth,firestore
+dart run tools/matching_server.dart --port 8081
 ```
 
-For the REST-unavailable test, add `--dart-define=EXPECT_REST_DOWN=true --dart-define=MATCHING_API_BASE_URL=http://localhost:1`.
-The tests wipe emulator data after each test. They refuse to run without the emulator flag.
+On Android, first run `adb reverse tcp:8080 tcp:8080`, and the same for ports 9099 and 8081.
+
+Run 1, the main stories (the REST-unavailable test is skipped):
+
+```bash
+flutter test integration_test/stories_test.dart -d <device-id> --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=localhost
+```
+
+Run 2, only the REST-unavailable test (the other six are skipped):
+
+```bash
+flutter test integration_test/stories_test.dart -d <device-id> --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=localhost --dart-define=EXPECT_REST_DOWN=true --dart-define=MATCHING_API_BASE_URL=http://localhost:1
+```
+
