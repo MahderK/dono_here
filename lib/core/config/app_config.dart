@@ -42,16 +42,13 @@ abstract final class AppConfig {
     'MATCHING_API_BASE_URL',
   );
 
-  static bool get useFirebaseEmulator => resolveUseFirebaseEmulator(
-    flavour: flavour,
-    override: _emulatorOverride,
-  );
+  static bool get useFirebaseEmulator =>
+      resolveUseFirebaseEmulator(flavour: flavour, override: _emulatorOverride);
 
   static bool resolveUseFirebaseEmulator({
     required String flavour,
     bool override = false,
-  }) =>
-      flavour == 'development' || override;
+  }) => flavour == 'development' || override;
 
   static String get matchingApiBaseUrl => resolveMatchingApiBaseUrl(
     flavour: flavour,

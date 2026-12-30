@@ -45,8 +45,9 @@ class DefaultFirebaseOptions {
   }
 
   /// Android options matching the active flavour's `google-services.json`.
-  static FirebaseOptions get android =>
-      AppConfig.flavour == 'production' ? androidProduction : androidDevelopment;
+  static FirebaseOptions get android => AppConfig.flavour == 'production'
+      ? androidProduction
+      : androidDevelopment;
 
   static const FirebaseOptions androidProduction = FirebaseOptions(
     apiKey: 'AIzaSyCRO4xTUCFQrQT-k4RnoMqhryz1hwIM_5o',
