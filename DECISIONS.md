@@ -37,10 +37,10 @@ This document records key architectural and engineering decisions made in **Dono
 - **Reason:**  
   - Stays on Firebase's free Spark plan (Cloud Functions require the paid Blaze plan and a payment card).
   - Demonstrates a clean REST client with typed DTOs and error handling (`MatchingApiException`) plus retry UI on the Nearby Donors screen.
-  - Requires zero external credentials or database setup for graders/TAs: anyone can start it locally with `dart run tools/matching_server.dart --port 8080`, and `test/tools/matching_server_test.dart` tests the real `HttpServer` end to end.
+  - Requires zero external credentials or database setup for graders/TAs: anyone can start it locally with `dart run tools/matching_server.dart --port 8080` (or `--port 8081` when running alongside the Firestore emulator, which also uses port `8080`), and `test/tools/matching_server_test.dart` tests the real `HttpServer` end to end.
 - **Consequence:**  
   - Testers and reviewers must run `tools/matching_server.dart` locally (or pass a deployed URL via `--dart-define=MATCHING_API_BASE_URL`) for Nearby Donors to return live matches.
-  - When the REST service is unreachable, Nearby Donors shows a friendly connection error state with a **Try again** button rather than crashing.
+  - When the REST service is unreachable, Nearby Donors shows a friendly connection error state with a **Retry** button rather than crashing.
 
 ---
 

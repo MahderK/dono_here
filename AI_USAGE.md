@@ -171,3 +171,14 @@
 - **AI assistance:** AI helped review the evaluation findings, outline the remote-provider override needed to stop `main.dart` / `firestore_request_overrides.dart` from bypassing the `Cached*Repository` decorators, draft the pure-Dart REST matching service and its HTTP test, and organize the Milestone 2 report and coverage figures.
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
+
+---
+
+## Final Milestone
+
+### F10 — Engineering decisions and user-test report (#69)
+- **Member:** Siham Tewekel
+- **AI-use level:** 2
+- **AI assistance:** AI helped inspect the repository architecture (`lib/main.dart`, `lib/core/config/app_config.dart`, `lib/core/providers/repository_providers.dart`, `lib/data/repositories/cached_*.dart`, `MILESTONE.md`, `RELEASE.md`, `ACCESSIBILITY.md`) and draft `DECISIONS.md` and the `USER_TEST.md` structure.
+- **What I changed:** Created `DECISIONS.md` (5 engineering decisions in Context → Options → Decision → Reason → Consequence format) and `USER_TEST.md` draft, verified the Nearby Donors `Retry` button label and `--port 8081` emulator note in `DECISIONS.md`, and ran the verification suite.
+- **Verification:** `flutter pub get`, `flutter analyze --fatal-infos` (no issues), and `flutter test` (167 passed).
