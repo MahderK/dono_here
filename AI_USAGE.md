@@ -171,3 +171,11 @@
 - **AI assistance:** AI helped review the evaluation findings, outline the remote-provider override needed to stop `main.dart` / `firestore_request_overrides.dart` from bypassing the `Cached*Repository` decorators, draft the pure-Dart REST matching service and its HTTP test, and organize the Milestone 2 report and coverage figures.
 - **What I changed:** Added `donorRemoteProvider` / `bloodRequestRemoteProvider` and switched the production overrides to target those remotes so Drift caching wraps Firestore; added tests proving Firestore → Drift caching and offline fallback; implemented `tools/matching_server.dart`, `tools/matching_service.dart`, `tools/matching_donors.json`, and `test/tools/matching_server_test.dart`; rewrote the README matching-service instructions and `MILESTONE.md` Milestone 2 report with analyzer, test, and coverage output; tagged the release commit `m2`.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test` passes (161 tests); `flutter test --coverage` reports 79.9% line coverage excluding generated files (63.0% including them); `dart run tools/matching_server.dart --port 8080` answers `/health` and ranked `POST /v1/matching/donors` requests; live HTTP client/server integration passes in `test/tools/matching_server_test.dart`.
+
+### Final: F2 device location
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI helped with the location feature, its tests, the privacy and accessibility notes, and the review fixes.
+- **What I changed:** Applied the PR review fixes: removed the unused `_NoProfileYetCard` class, added the iOS and macOS location permission descriptions, updated the privacy, accessibility and AI usage documents, and ran analyze and tests.
+- **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
+- **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.

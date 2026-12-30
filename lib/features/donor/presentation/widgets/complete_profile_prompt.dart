@@ -7,8 +7,7 @@ import '../../../../core/router/routes.dart';
 class CompleteProfilePrompt extends StatelessWidget {
   const CompleteProfilePrompt({
     super.key,
-    this.message =
-        'Complete your donor profile to see the requests that match your blood type.',
+    this.message = 'Complete your donor profile to see the requests that match your blood type.',
   });
 
   final String message;

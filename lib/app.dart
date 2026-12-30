@@ -23,9 +23,7 @@ class DonoHereApp extends ConsumerWidget {
       ],
       builder: (context, child) {
         if (auth.isInitialized) return child ?? const SizedBox.shrink();
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        );
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
       },
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.red),
