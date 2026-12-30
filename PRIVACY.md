@@ -55,8 +55,12 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 5. **What leaves the phone without being stored.**
    - Matching queries sent to the REST matching API (`AppConfig.matchingApiBaseUrl`)
      contain request matching parameters (blood type, area, coordinates) to return
-     ranked donor suggestions. Exact server-side logging depends on the REST
-     service deployment.
+     ranked donor suggestions. In the `production` flavour this is the HTTPS URL
+     `https://dono-here.onrender.com` (supplied at build time via
+     `--dart-define=MATCHING_API_BASE_URL=...`); in the `development` flavour it
+     defaults to `http://10.0.2.2:8081` on the local machine/emulator. Exact
+     server-side logging depends on the REST service deployment (Render free Web
+     Service built from `Dockerfile`).
    - Request Assist drafts an outreach message on the device from blood type, units, hospital, urgency and area. Nothing is sent or stored by this feature. "Use text" copies the message to your clipboard.
 
 6. **How to delete it.**
@@ -80,7 +84,7 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 | Data | Collected? | Why | Shared with a third party? | Optional for the user? | Encrypted in transit? | Can the user delete it? | Where in the code |
 |---|---|---|---|---|---|---|---|
 | Full name, email, phone number, role | Yes | Account creation & coordination | Stored in Firebase (Google) | No (required to register) | Yes (HTTPS/TLS via Firebase) | Not yet in app (`users` delete blocked in `firestore.rules`) | `lib/domain/models/user.dart`, `lib/data/firestore/firestore_user_repository.dart`, `firestore.rules` |
-| Blood type, area, ~1 km rounded coordinates, availability, visibility | Yes | Match donors with blood requests | Stored in Firebase (Google); sent to matching REST service | Yes (donors only; visibility toggle available) | Yes (HTTPS/TLS via Firebase); **Not yet** for local `http://` dev REST URL | Yes (rule allows owner delete on `donorProfiles`; UI button not yet) | `lib/domain/models/donor_profile.dart`, `lib/data/firestore/firestore_donor_repository.dart`, `firestore.rules` |
+| Blood type, area, ~1 km rounded coordinates, availability, visibility | Yes | Match donors with blood requests | Stored in Firebase (Google); sent to matching REST service | Yes (donors only; visibility toggle available) | Yes (HTTPS/TLS via Firebase and production REST); **Not yet** for local `http://` dev REST URL | Yes (rule allows owner delete on `donorProfiles`; UI button not yet) | `lib/domain/models/donor_profile.dart`, `lib/data/firestore/firestore_donor_repository.dart`, `firestore.rules` |
 | Approximate location (device) | Only if you tap the button and allow it | Suggest your donor area | Saved coordinates go to Firebase (Google) | Yes (area can be chosen manually) | Yes (HTTPS/TLS via Firebase) | Yes (owner can delete `donorProfiles`; UI button not yet) | `lib/features/donor/presentation/providers/donor_profile_providers.dart` |
 | Last donation date | Yes | Track donor eligibility | Stored in Firebase (Google) | Yes (optional field) | Yes (HTTPS/TLS via Firebase) | Yes (can clear in Donor Profile form) | `lib/features/donor/presentation/donor_profile_screen.dart` |
 | Blood request details (hospital, area, blood type, units, urgency, status, coords) | Yes | Publish blood needs to compatible donors | Stored in Firebase (Google) | Yes (requesters only) | Yes (HTTPS/TLS via Firebase) | Yes (rule allows owner delete on `bloodRequests`; UI button not yet) | `lib/domain/models/blood_request.dart`, `lib/data/firestore/firestore_blood_request_repository.dart`, `firestore.rules` |
@@ -99,7 +103,12 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 
 **Permissions and why each is needed:**
 
-| Permission (from `AndroidManifest.xml`) | Used for | Data it gives the app |
+| Permission (from merged signed production `AndroidManifest.xml`) | Used for | Data it gives the app |
 |---|---|---|
 | `ACCESS_COARSE_LOCATION` | Suggesting your donor area, only when you tap "Use my current location" | Approximate location, rounded to ~1 km when saved |
-| `INTERNET` *(merged in debug/profile/plugin manifests — verify merged release manifest)* | Firebase Auth/Firestore and REST matching API requests | Network access only |
+| `INTERNET` *(declared in `android/app/src/main/AndroidManifest.xml` so it is present in every build flavour)* | Firebase Auth/Firestore and REST matching API requests | Network access only |
+| `ACCESS_NETWORK_STATE` *(merged from AndroidX/Firebase plugins)* | Checking connectivity for network error handling | Network availability flag only; no user data |
+| `READ_GSERVICES` *(merged from Firebase/Google Play services)* | Reading Google Services configuration on the device | Device configuration only; no user data |
+| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` *(merged from AndroidX Core)* | Protecting dynamically registered broadcast receivers | No user data |
+
+Verified with `aapt2 dump permissions` on signed `app-production-release.apk` (`com.donohere.app`, version 1.0.0+1, cert SHA-256 `6ef56fcd…`); no other dangerous permissions are requested.

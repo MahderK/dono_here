@@ -94,6 +94,14 @@ BloodRequest _domainRequest() => BloodRequest(
 );
 
 void main() {
+  group('matching server configuration', () {
+    test('honors PORT from the hosting environment and falls back to 8080', () {
+      expect(defaultPortFromEnvironment(const {}), 8080);
+      expect(defaultPortFromEnvironment(const {'PORT': '10000'}), 10000);
+      expect(defaultPortFromEnvironment(const {'PORT': 'not-a-port'}), 8080);
+    });
+  });
+
   group('MatchingService', () {
     test('ranks exact, same-area, nearby donors before compatible ones', () {
       final service = MatchingService(donors: _sampleDonors());
