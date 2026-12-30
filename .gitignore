@@ -63,3 +63,4 @@ key.properties
 # Local Drift database if stored outside the app sandbox
 *.sqlite
 *.sqlite-journal
+rules_test/node_modules/

@@ -221,3 +221,34 @@ test/                       # Unit, widget, and matching-server HTTP tests
   - On an **Android Emulator**, `localhost` points to the emulator itself—use `http://10.0.2.2:8080` (the default) to reach a server on your host machine.
   - On a **physical device**, use your host machine's LAN IP or a deployed HTTPS URL via `--dart-define=MATCHING_API_BASE_URL=...`.
   - Check that the matching service is running, listening on the configured port, and not blocked by a local firewall.
+
+## Running the rules and integration tests
+
+Rules tests need Node 24.12 or newer and Java 21:
+
+```bash
+npm --prefix rules_test install
+npx -y firebase-tools@14 emulators:exec --only firestore --project demo-donohere "npm --prefix rules_test test"
+```
+
+Integration tests need an Android device or iOS simulator. Start these in two terminals:
+
+```bash
+npx -y firebase-tools@14 emulators:start --only auth,firestore
+dart run tools/matching_server.dart --port 8081
+```
+
+On Android, first run `adb reverse tcp:8080 tcp:8080`, and the same for ports 9099 and 8081.
+
+Run 1, the main stories (the REST-unavailable test is skipped):
+
+```bash
+flutter test integration_test/stories_test.dart -d <device-id> --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=localhost
+```
+
+Run 2, only the REST-unavailable test (the other six are skipped):
+
+```bash
+flutter test integration_test/stories_test.dart -d <device-id> --dart-define=USE_FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=localhost --dart-define=EXPECT_REST_DOWN=true --dart-define=MATCHING_API_BASE_URL=http://localhost:1
+```
+
