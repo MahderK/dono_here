@@ -231,14 +231,6 @@
 - **What I changed:** Set up dependencies, merged `main`, applied the review fixes and ran the tests.
 - **Verification:** Rules tests 7/7 passed. Integration tests not yet run.
 
-<<<<<<< HEAD
-### F10 — Engineering decisions and user-test report (#69)
-- **Member:** Siham Tewekel
-- **AI-use level:** 2
-- **AI assistance:** AI helped inspect the repository architecture (`lib/main.dart`, `lib/core/config/app_config.dart`, `lib/core/providers/repository_providers.dart`, `lib/data/repositories/cached_*.dart`, `MILESTONE.md`, `RELEASE.md`, `ACCESSIBILITY.md`) and draft `DECISIONS.md` and the `USER_TEST.md` structure.
-- **What I changed:** Created `DECISIONS.md` (5 engineering decisions in Context → Options → Decision → Reason → Consequence format) and `USER_TEST.md` draft, verified the Nearby Donors `Retry` button label and `--port 8081` emulator note in `DECISIONS.md`, and ran the verification suite.
-- **Verification:** `flutter pub get`, `flutter analyze --fatal-infos` (no issues), and `flutter test` (167 passed).
-=======
 ### Final submission: failure-path and screen tests (F4)
 - **Member:** Wangari Dereje
 - **AI-use level:** 3 (Draft and verify)
@@ -256,4 +248,10 @@
 - **What I changed:** applied the resolution in `C:\Users\Wang\dono_here_share` keeping F2, F3, F5, and F4 entries and listing F4's generated files, then ran analyze, tests, and coverage.
 - **Error found and how verified:** Antigravity caught that PR #76's F4 entry omitted the generated file names and conflicted with `main` (PR #74, #75, #78), that F3 commit `ae9e65b` still contained `<REAL TEST COUNT>`, and that my first F4 test run (+182) was missing PR #74.
 - **Verification:** checked `AI_USAGE.md` has no conflict markers. Antigravity could not run `flutter test` in its VM (Flutter 3.50.0 vs `>=3.47.7 <3.48.0`) and could not push (HTTP 403).
->>>>>>> origin/main
+
+### F10 — Engineering decisions and user-test report (#69)
+- **Member:** Siham Tewekel
+- **AI-use level:** 2
+- **AI assistance:** AI helped inspect the repository architecture (`lib/main.dart`, `lib/core/config/app_config.dart`, `lib/core/providers/repository_providers.dart`, `lib/data/repositories/cached_*.dart`, `MILESTONE.md`, `RELEASE.md`, `ACCESSIBILITY.md`) and draft `DECISIONS.md` and the `USER_TEST.md` structure.
+- **What I changed:** Created `DECISIONS.md` (5 engineering decisions in Context → Options → Decision → Reason → Consequence format) and `USER_TEST.md` draft, verified the Nearby Donors `Retry` button label and `--port 8081` emulator note in `DECISIONS.md`, and ran the verification suite.
+- **Verification:** `flutter pub get`, `flutter analyze --fatal-infos` (no issues), and `flutter test` (167 passed).
