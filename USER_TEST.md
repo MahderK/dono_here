@@ -1,6 +1,8 @@
 # User Test Report — DonoHere
 
-> **Status:** External 2-tester sessions pending human input. Do not merge until Tester 1 and Tester 2 sections below are completed with real tester consent, observations, and re-test results.
+> **Status: NOT COMPLETED.** The two external tester sessions were not run before the final deadline (30 December 2026), so the tester, task and problem sections below are intentionally left blank. No results have been invented. This is recorded as **not done** in `MILESTONE.md`.
+>
+> The sections below are kept as the template to fill in with real tester consent and observations. The appendix records an internal device check by team members; it is **not** a substitute for external testing.
 
 ---
 
