@@ -198,9 +198,53 @@
 - **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
 - **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.
 
+### Final submission: Request Assist (F3)
+- **Member:** Wangari Dereje
+- **AI-use level:** 3 (Draft and verify)
+- **Tool:** Claude
+- **Generated files (Claude):** `lib/core/services/ai_assist_service.dart`, `lib/core/services/ai_output_validator.dart`, `lib/data/services/template_ai_assist_service.dart`, `lib/features/requests/presentation/providers/request_assist_providers.dart`, `lib/features/requests/presentation/widgets/request_assist_section.dart`, `test/features/requests/request_assist_test.dart`, `AI_FEATURE.md`, and the Request Assist text in `PRIVACY.md`.
+- **What I changed:** connected the widget to `request_detail_screen.dart` and added bottom safe-area padding, following Claude's instructions.
+- **Errors found and how verified:** (1) the first version showed no consent dialog for the on-device drafter; Claude found this against the rubric, and a cancel-dialog test covers the fix. (2) On a real phone, Dismiss and Use text sat behind the navigation bar.
+- **Verification:** `flutter analyze --fatal-infos` clean; 207 tests passed after merging `main` (PR #74); manual check on Samsung Galaxy S24, 29 December 2026, before the padding fix: draft, consent cancel and copy. Padding fix not yet re-checked on a phone.
+
+### Final submission: handoff verification and AI_USAGE cleanup (F3/F4)
+- **Member:** Wangari Dereje
+- **AI-use level:** 1
+- **Tool:** Antigravity
+- **Generated files (Antigravity):** none (drafted replacement text for `AI_USAGE.md` and step-by-step Git/PowerShell instructions only).
+- **What I changed:** reviewed and updated `AI_USAGE.md` and PR #75/#76 descriptions, and ran `flutter analyze` and `flutter test` on my laptop.
+- **Error found and how verified:** Antigravity caught that (1) PR #76 conflicted with `main` in `AI_USAGE.md` after PR #74 merged, (2) both F3 and F4 `AI_USAGE.md` entries omitted the generated file names and F3 lacked a blank line before Liya's F2 entry, and (3) pushing `0a05ca1` had dismissed Mahder's approval on PR #75. Verified with `git fetch`, `git merge-tree`, `git show`, and `gh pr view`.
+- **Verification:** verified Gemini 3.5 Flash-Lite pricing (`$0.30` / `$2.50` per 1M tokens) against Google's docs; Antigravity could not run `flutter test` in its VM (Flutter 3.50.0 vs `>=3.47.7 <3.48.0`), so tests were run locally.
+
+### Final: F2 device location
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI helped with the location feature, its tests, the privacy and accessibility notes, and the review fixes.
+- **What I changed:** Applied the PR review fixes: removed the unused `_NoProfileYetCard` class, added the iOS and macOS location permission descriptions, updated the privacy, accessibility and AI usage documents, and ran analyze and tests.
+- **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
+- **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.
+
 ### Final: F5 integration and rules tests
 - **Member:** Liya Belay
 - **AI-use level:** 3
 - **AI assistance:** AI drafted the integration tests, rules tests, run instructions, a small `main.dart` change and the review fixes.
 - **What I changed:** Set up dependencies, merged `main`, applied the review fixes and ran the tests.
 - **Verification:** Rules tests 7/7 passed. Integration tests not yet run.
+
+### Final submission: failure-path and screen tests (F4)
+- **Member:** Wangari Dereje
+- **AI-use level:** 3 (Draft and verify)
+- **Tool:** Claude
+- **Generated files (Claude):** `test/data/local_and_adapter_failure_test.dart`, `test/features/requests/screen_states_test.dart`, `tool/coverage.sh`.
+- **What I changed:** wrapped the `setDocument` call in a closure, using a command Claude gave me.
+- **Error found and how I verified it:** the generated test expected `setDocument` to return a failed Future, but it threw synchronously. `flutter test` failed; after the fix it passed.
+- **Verification:** `flutter analyze --fatal-infos` clean; 222 tests passed; line coverage 80.9% (1700 of 2102) without generated files (after merging `main` incl. PR #74, #75, and #78).
+
+### Final submission: AI_USAGE conflict resolution (F4)
+- **Member:** Wangari Dereje
+- **AI-use level:** 2
+- **Tool:** Antigravity
+- **Generated files (Antigravity):** drafted the `AI_USAGE.md` merge resolution text (no code or test files changed).
+- **What I changed:** applied the resolution in `C:\Users\Wang\dono_here_share` keeping F2, F3, F5, and F4 entries and listing F4's generated files, then ran analyze, tests, and coverage.
+- **Error found and how verified:** Antigravity caught that PR #76's F4 entry omitted the generated file names and conflicted with `main` (PR #74, #75, #78), that F3 commit `ae9e65b` still contained `<REAL TEST COUNT>`, and that my first F4 test run (+182) was missing PR #74.
+- **Verification:** checked `AI_USAGE.md` has no conflict markers. Antigravity could not run `flutter test` in its VM (Flutter 3.50.0 vs `>=3.47.7 <3.48.0`) and could not push (HTTP 403).
