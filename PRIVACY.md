@@ -57,6 +57,7 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
      contain request matching parameters (blood type, area, coordinates) to return
      ranked donor suggestions. Exact server-side logging depends on the REST
      service deployment.
+   - Request Assist drafts an outreach message on the device from blood type, units, hospital, urgency and area. Nothing is sent or stored by this feature. "Use text" copies the message to your clipboard.
 
 6. **How to delete it.**
    - You can delete your own `donorProfiles`, `bloodRequests`, and
@@ -80,17 +81,19 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 |---|---|---|---|---|---|---|---|
 | Full name, email, phone number, role | Yes | Account creation & coordination | Stored in Firebase (Google) | No (required to register) | Yes (HTTPS/TLS via Firebase) | Not yet in app (`users` delete blocked in `firestore.rules`) | `lib/domain/models/user.dart`, `lib/data/firestore/firestore_user_repository.dart`, `firestore.rules` |
 | Blood type, area, ~1 km rounded coordinates, availability, visibility | Yes | Match donors with blood requests | Stored in Firebase (Google); sent to matching REST service | Yes (donors only; visibility toggle available) | Yes (HTTPS/TLS via Firebase); **Not yet** for local `http://` dev REST URL | Yes (rule allows owner delete on `donorProfiles`; UI button not yet) | `lib/domain/models/donor_profile.dart`, `lib/data/firestore/firestore_donor_repository.dart`, `firestore.rules` |
+| Approximate location (device) | Only if you tap the button and allow it | Suggest your donor area | Saved coordinates go to Firebase (Google) | Yes (area can be chosen manually) | Yes (HTTPS/TLS via Firebase) | Yes (owner can delete `donorProfiles`; UI button not yet) | `lib/features/donor/presentation/providers/donor_profile_providers.dart` |
 | Last donation date | Yes | Track donor eligibility | Stored in Firebase (Google) | Yes (optional field) | Yes (HTTPS/TLS via Firebase) | Yes (can clear in Donor Profile form) | `lib/features/donor/presentation/donor_profile_screen.dart` |
 | Blood request details (hospital, area, blood type, units, urgency, status, coords) | Yes | Publish blood needs to compatible donors | Stored in Firebase (Google) | Yes (requesters only) | Yes (HTTPS/TLS via Firebase) | Yes (rule allows owner delete on `bloodRequests`; UI button not yet) | `lib/domain/models/blood_request.dart`, `lib/data/firestore/firestore_blood_request_repository.dart`, `firestore.rules` |
 | Request response (request ID, donor ID, status) | Yes | Coordinate donor offers | Stored in Firebase (Google) | Yes | Yes (HTTPS/TLS via Firebase) | Yes (rule allows donor delete on `requestResponses`; UI button not yet) | `lib/domain/models/request_response.dart`, `lib/data/firestore/firestore_request_response_repository.dart`, `firestore.rules` |
 | Password | Handled by Firebase Auth | Authentication | Processed by Firebase Auth (Google); never stored in Firestore | No | Yes (HTTPS/TLS) | Account deletion UI not yet | `lib/features/auth/presentation/providers/auth_provider.dart` |
+| Request Assist input and draft | No (processed on device) | Help the requester write an outreach message | No | Yes (only after consent) | Not applicable (not transmitted) | Nothing is stored | `lib/data/services/template_ai_assist_service.dart` |
 
 **Stays on the phone (not collected):**
 - Cached blood requests and donor profiles in Drift SQLite (`dono_here_cache`, PR #45).
 - Session/locale flags in `shared_preferences` (`session.is_signed_in`, `session.current_user_id`, `settings.preferred_locale`, PR #45).
 
 **What is NOT collected:**
-- Precise background GPS location (no GPS/location permission requested).
+- Precise or background GPS location.
 - Contacts, call logs, SMS, photos, camera, microphone, or advertising IDs.
 - Payment/financial details or medical records beyond user-entered blood type and optional last donation date.
 
@@ -98,5 +101,5 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 
 | Permission (from `AndroidManifest.xml`) | Used for | Data it gives the app |
 |---|---|---|
-| *(None explicitly declared in `android/app/src/main/AndroidManifest.xml`)* | No dangerous runtime permissions requested yet | None (area is typed/selected manually; coordinates are defaults or rounded to ~1 km) |
+| `ACCESS_COARSE_LOCATION` | Suggesting your donor area, only when you tap "Use my current location" | Approximate location, rounded to ~1 km when saved |
 | `INTERNET` *(merged in debug/profile/plugin manifests — verify merged release manifest)* | Firebase Auth/Firestore and REST matching API requests | Network access only |

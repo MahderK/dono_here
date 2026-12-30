@@ -46,6 +46,7 @@ dependencies:
   firebase_auth: ^7.2.0
   cloud_firestore: ^7.3.0
   http: ^1.7.0
+  geolocator: ^14.2.0
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +62,8 @@ dev_dependencies:
   freezed: ^4.0.3
   drift_dev: ^2.36.0
   fake_cloud_firestore: ^4.5.0
+  integration_test:
+    sdk: flutter
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

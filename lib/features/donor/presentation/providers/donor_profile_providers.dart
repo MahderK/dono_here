@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/providers/location_providers.dart';
 import '../../../../core/providers/repository_providers.dart';
+import '../../../../core/services/location_service.dart';
+import '../../../../core/utils/addis_area_locations.dart';
+import '../../../../core/utils/geo.dart';
 import '../../../../domain/models/donor_profile.dart';
 import '../../../../domain/models/enums.dart';
 
 import '../../../auth/presentation/providers/current_user_provider.dart';
 import 'donor_profile_form_state.dart';
+import 'location_outcome.dart';
 
 // The form has no map yet, so new profiles get a default location
 // (central Addis Ababa). "Nearby" in M1 is matched by the area name instead.
@@ -51,6 +56,8 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
       bloodType: saved.bloodType,
       area: saved.area,
       lastDonation: saved.lastDonation,
+      latitude: saved.latitude,
+      longitude: saved.longitude,
       isAvailable: saved.isAvailable,
       isVisible: saved.isVisible,
     );
@@ -59,8 +66,18 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
   void setBloodType(BloodType? value) =>
       state = state.copyWith(bloodType: value, bloodTypeError: null);
 
-  void setArea(String value) =>
-      state = state.copyWith(area: value, areaError: null);
+  /// A manually chosen area also moves the draft position to that area's
+  /// centre, so the saved coordinates always match the saved area.
+  void setArea(String value) {
+    final center = addisAreaCenter(value);
+    state = state.copyWith(
+      area: value,
+      areaError: null,
+      latitude: center?.latitude ?? state.latitude,
+      longitude: center?.longitude ?? state.longitude,
+      locationOutcome: LocationOutcome.idle,
+    );
+  }
 
   void setLastDonation(DateTime? value) =>
       state = state.copyWith(lastDonation: value);
@@ -68,6 +85,73 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
   void setAvailable(bool value) => state = state.copyWith(isAvailable: value);
 
   void setVisible(bool value) => state = state.copyWith(isVisible: value);
+
+  /// "Use my current location": reads the phone's approximate location once
+  /// and puts the nearest area and coarse coordinates into the DRAFT form.
+  /// Nothing is saved until the donor taps Save profile.
+  Future<void> useCurrentLocation() async {
+    if (state.locationOutcome == LocationOutcome.locating) return;
+    state = state.copyWith(locationOutcome: LocationOutcome.locating);
+
+    final result = await ref.read(locationServiceProvider).getCurrentLocation();
+    if (state.locationOutcome != LocationOutcome.locating) return;
+    switch (result) {
+      case LocationFound(:final latitude, :final longitude):
+        final coarseLatitude = coarsenCoordinate(latitude);
+        final coarseLongitude = coarsenCoordinate(longitude);
+        final area = nearestAddisArea(coarseLatitude, coarseLongitude);
+        if (area == null) {
+          state = state.copyWith(
+            locationOutcome: LocationOutcome.outsideAddisAbaba,
+          );
+          return;
+        }
+        state = state.copyWith(
+          area: area,
+          areaError: null,
+          latitude: coarseLatitude,
+          longitude: coarseLongitude,
+          locationOutcome: LocationOutcome.found,
+        );
+      case LocationUnavailable(:final failure):
+        state = state.copyWith(locationOutcome: _outcomeFor(failure));
+    }
+  }
+
+  /// The button under a location problem: open the right Settings page, or
+  /// simply try again.
+  Future<void> recoverFromLocationProblem() async {
+    final service = ref.read(locationServiceProvider);
+    switch (state.locationOutcome) {
+      case LocationOutcome.permanentlyDenied:
+        try {
+          await service.openAppSettings();
+        } catch (_) {
+          state = state.copyWith(locationOutcome: LocationOutcome.failed);
+        }
+      case LocationOutcome.serviceDisabled:
+        try {
+          await service.openLocationSettings();
+        } catch (_) {
+          state = state.copyWith(locationOutcome: LocationOutcome.failed);
+        }
+      case LocationOutcome.denied ||
+          LocationOutcome.timedOut ||
+          LocationOutcome.failed:
+        await useCurrentLocation();
+      default:
+        break;
+    }
+  }
+
+  LocationOutcome _outcomeFor(LocationFailure failure) => switch (failure) {
+    LocationFailure.permissionDenied => LocationOutcome.denied,
+    LocationFailure.permissionPermanentlyDenied =>
+      LocationOutcome.permanentlyDenied,
+    LocationFailure.serviceDisabled => LocationOutcome.serviceDisabled,
+    LocationFailure.timedOut => LocationOutcome.timedOut,
+    LocationFailure.unknown => LocationOutcome.failed,
+  };
 
   /// Validates and saves. Returns true when the profile was saved.
   Future<bool> submit() async {
@@ -98,8 +182,8 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
               area: area,
               bloodType: bloodType,
               lastDonation: state.lastDonation,
-              latitude: _defaultLatitude,
-              longitude: _defaultLongitude,
+              latitude: state.latitude ?? _defaultLatitude,
+              longitude: state.longitude ?? _defaultLongitude,
               isAvailable: state.isAvailable,
               isVisible: state.isVisible,
               updatedAt: now,
@@ -108,6 +192,8 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
               area: area,
               bloodType: bloodType,
               lastDonation: state.lastDonation,
+              latitude: state.latitude ?? existing.latitude,
+              longitude: state.longitude ?? existing.longitude,
               isAvailable: state.isAvailable,
               isVisible: state.isVisible,
               updatedAt: now,

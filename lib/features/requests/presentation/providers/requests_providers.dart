@@ -38,9 +38,9 @@ final requestDetailProvider = FutureProvider.family<BloodRequest?, String>((
 /// The signed-in user's own blood requests, newest first.
 final myRequestsProvider =
     AsyncNotifierProvider<MyRequestsNotifier, List<BloodRequest>>(
-  MyRequestsNotifier.new,
-  retry: _noAutoRetry,
-);
+      MyRequestsNotifier.new,
+      retry: _noAutoRetry,
+    );
 
 class MyRequestsNotifier extends AsyncNotifier<List<BloodRequest>> {
   @override

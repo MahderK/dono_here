@@ -25,3 +25,7 @@ device with TalkBack or at 200% font scale are explicitly marked **Not yet**.
 
 **Problems only TalkBack or the large font showed:**
 - **Not yet tested on device.** Complete a TalkBack walk-through and 200% font-scale check on at least two screens before the final release submission.
+
+## Use my current location (Donor Profile)
+
+The button has a visible text label, and result messages are announced as a live region. The area can always be chosen manually. Both location buttons have a minimum height of 48dp.

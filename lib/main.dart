@@ -19,16 +19,22 @@ import 'data/local/shared_preferences_session_store.dart';
 import 'data/repositories/firebase_auth_repository.dart';
 import 'firebase_options.dart';
 
+/// Created once, so calling main() again (integration tests) reuses it.
+AppDatabase? _database;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final prefs = await SharedPreferences.getInstance();
-  final database = AppDatabase();
+  final firstLaunch = _database == null;
+  final database = _database ??= AppDatabase();
   final cacheService = DriftLocalCacheService(database);
   // Keeps a copy of loaded data on the phone, so it is there after a restart
   // and without a connection.
-  if (AppConfig.useFirebaseEmulator) {
+  if (!firstLaunch) {
+    // Firebase settings can only be set once.
+  } else if (AppConfig.useFirebaseEmulator) {
     await fb.FirebaseAuth.instance.useAuthEmulator(
       AppConfig.firebaseEmulatorHost,
       AppConfig.firebaseAuthEmulatorPort,

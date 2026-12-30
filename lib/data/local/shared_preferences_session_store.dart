@@ -67,7 +67,7 @@ class SharedPreferencesSessionStore implements SessionStore {
     final createdAt = createdAtRaw == null
         ? DateTime.fromMillisecondsSinceEpoch(0)
         : DateTime.tryParse(createdAtRaw) ??
-            DateTime.fromMillisecondsSinceEpoch(0);
+              DateTime.fromMillisecondsSinceEpoch(0);
 
     return User(
       id: id,
