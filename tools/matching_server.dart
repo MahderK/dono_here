@@ -11,9 +11,14 @@ import 'matching_service.dart';
 /// ```
 /// Dates and donor records live in `tools/matching_donors.json`, so the service
 /// can be started with no external database or credential setup.
+/// Default port: `PORT` from the hosting platform (Cloud Run, Render, etc.),
+/// falling back to 8080 for local development.
+int defaultPortFromEnvironment(Map<String, String> environment) =>
+    int.tryParse(environment['PORT'] ?? '') ?? 8080;
+
 Future<void> main(List<String> arguments) async {
   var host = '0.0.0.0';
-  var port = 8080;
+  var port = defaultPortFromEnvironment(Platform.environment);
   var donorsPath = 'tools/matching_donors.json';
 
   for (var i = 0; i < arguments.length; i++) {

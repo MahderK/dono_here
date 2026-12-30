@@ -1,4 +1,4 @@
-package com.example.dono_here
+package com.donohere.app
 
 import io.flutter.embedding.android.FlutterActivity
 
