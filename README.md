@@ -2,6 +2,35 @@
 
 An app (`dono_here`) that helps blood donation services and donors coordinate and request donations so that the process is more efficient and accessible.
 
+## Features
+
+- **Authentication & session persistence (Story 1):** Firebase Auth (Email/Password) + Firestore `users`, with local session restore via `SharedPreferencesSessionStore`.
+- **Donor profile & device location (Story 2, F2):** Blood type, Addis Ababa area, availability/visibility toggles, optional last donation date, and **"Use my current location"** (`ACCESS_COARSE_LOCATION` only, rounded to ~1 km, distinct messages & recovery actions for every permission outcome).
+- **Create & track blood requests (Story 3):** Post blood requests with validation, view **My Requests**, and inspect details.
+- **Nearby donors & ranked suggestions (Stories 4 & 7):** Pure-Dart REST matching service (`tools/matching_server.dart`) ranking compatible, available, visible donors by exact compatibility, same area, and haversine distance, with typed errors and retry UI.
+- **Matching open requests & offline cache (Story 5):** Donors see open requests matching their blood type; Drift SQLite (`dono_here_cache`) caches requests and donor profiles behind `CachedBloodRequestRepository` / `CachedDonorRepository`, plus Firestore offline persistence.
+- **Respond & fulfill (Stories 6 & 8):** Eligible donors respond to requests once (`requestResponses`); requesters mark their own requests fulfilled.
+- **AI Request Assist (F3):** On-device outreach message drafter on Request Detail with explicit consent dialog, disclosure line, output validation, and editable preview (never auto-sent or saved without confirmation). See `AI_FEATURE.md`.
+- **Accessible states:** Shared `LoadingStateView`, `ErrorStateView` (with Retry), and `EmptyStateView` across data-backed screens with `Semantics` announcements.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI["Features / Screens (lib/features/*)"] --> Providers["Riverpod Providers (lib/core/providers/*)"]
+  Providers --> Domain["Domain Interfaces & Freezed Models (lib/domain/*)"]
+  Domain --> Auth["FirebaseAuthRepository + SessionStore (shared_preferences)"]
+  Domain --> FS["Firestore Repositories (users, donorProfiles, bloodRequests, requestResponses)"]
+  Domain --> Cache["Cached*Repository Decorators (Drift SQLite: dono_here_cache)"]
+  Cache --> FS
+  Domain --> REST["RestMatchingRepository -> tools/matching_server.dart"]
+  Providers --> Loc["LocationService -> GeolocatorLocationService (coarse GPS)"]
+  Providers --> AI["AiAssistService -> TemplateAiAssistService (on-device)"]
+```
+
+> **Note:** On `main`, the final release flavours (`F8`) and screenshots are tracked in `RELEASE.md` and `MILESTONE.md`.
+
+
 ## Prerequisites
 
 - **Flutter 3.47.7** (course toolchain, which bundles **Dart 3.13.5**)
@@ -93,9 +122,20 @@ This project uses only free-tier Firebase services (Spark plan, no payment card 
    ```bash
    firebase deploy --only firestore:rules,firestore:indexes
    ```
-### Firebase Emulator Suite (development / integration tests)
+### Android flavours
 
-`USE_FIREBASE_EMULATOR=true` switches `lib/main.dart` to the local Auth and Firestore emulators via `AppConfig` without touching production data:
+`android/app/build.gradle.kts` defines `flavorDimensions += "environment"` with two flavours:
+
+| Flavour | Application ID | Launcher name | Firebase | REST matching API |
+|---|---|---|---|---|
+| `development` | `com.donohere.app.dev` | `DonoHere (dev)` | Auth/Firestore emulators (`10.0.2.2:9099`, `10.0.2.2:8080`) | `http://10.0.2.2:8081` |
+| `production` | `com.donohere.app` | `DonoHere` | real Firebase project `dono-here-8e9dc` | `--dart-define=MATCHING_API_BASE_URL=https://<deployed-service>` (required — fails closed if missing) |
+
+Each flavour has its own `google-services.json` (`android/app/src/development/`, `android/app/src/production/`) and its own icon/splash resources (`flutter_launcher_icons-*.yaml`, `flutter_native_splash-*.yaml`). `lib/firebase_options.dart` picks the Android `appId` matching `AppConfig.flavour`.
+
+### Firebase Emulator Suite (development flavour / integration tests)
+
+The `development` flavour (or `USE_FIREBASE_EMULATOR=true`) switches `lib/main.dart` to the local Auth and Firestore emulators via `AppConfig` without touching production data:
 
 ```bash
 # Terminal 1 — Auth emulator (9099) + Firestore emulator (8080)
@@ -106,13 +146,13 @@ firebase emulators:start --only auth,firestore
 # Terminal 2 — bundled REST matching service on 8081 (avoids the 8080 clash)
 dart run tools/matching_server.dart --port 8081
 
-# Terminal 3 — Android emulator
-flutter run --dart-define=USE_FIREBASE_EMULATOR=true
+# Terminal 3 — Android emulator (development flavour)
+flutter run --flavor development --dart-define=FLAVOUR=development
 ```
 
 - **Host:** emulator host/ports are configured in `firebase.json` (`0.0.0.0:9099` for Auth, `0.0.0.0:8080` for Firestore). In the app, `FIREBASE_EMULATOR_HOST` defaults to `10.0.2.2` (Android emulator). Use `localhost` on iOS Simulator / desktop, or your machine's LAN IP on a physical phone.
 - **Ports:** `FIREBASE_AUTH_EMULATOR_PORT` (default `9099`) and `FIREBASE_FIRESTORE_EMULATOR_PORT` (default `8080`) can be overridden if those ports are busy.
-- **Matching API:** with the emulator switch on, `AppConfig.matchingApiBaseUrl` defaults to `http://<FIREBASE_EMULATOR_HOST>:8081` (following the same host as Auth/Firestore); `MATCHING_API_BASE_URL` always takes precedence. Integration tests can pass the same `--dart-define` flags.
+- **Matching API:** `AppConfig.matchingApiBaseUrl` defaults to `http://<FIREBASE_EMULATOR_HOST>:8081` for `development` (the Firestore emulator uses 8080); `MATCHING_API_BASE_URL` always takes precedence. Integration tests can pass the same `--dart-define` flags.
 
 ## Matching Service (REST) Setup
 
@@ -154,24 +194,27 @@ Matching only returns donors who are `isAvailable: true` and `isVisible: true` w
 
 ### 3. Point the app at the service
 
-The base URL is read at build/run time by `AppConfig.matchingApiBaseUrl` (`lib/core/config/app_config.dart`); default is `http://10.0.2.2:8080`, or `http://10.0.2.2:8081` when `USE_FIREBASE_EMULATOR=true` (the Firestore emulator uses 8080).
+The base URL is read at build/run time by `AppConfig.matchingApiBaseUrl` (`lib/core/config/app_config.dart`). The `development` flavour defaults to `http://10.0.2.2:8081` on Android (the Firestore emulator uses 8080); the `production` flavour requires `MATCHING_API_BASE_URL` and throws a `StateError` if it is missing, so a production build can never silently talk to a local emulator.
 
-- **Android Emulator (default):**
+- **Android Emulator (development flavour):**
   ```bash
-  flutter run --dart-define=MATCHING_API_BASE_URL=http://10.0.2.2:8080
+  flutter run --flavor development --dart-define=FLAVOUR=development
   ```
-- **iOS Simulator / Desktop:**
+- **iOS Simulator / Desktop (emulator host override):**
   ```bash
-  flutter run --dart-define=MATCHING_API_BASE_URL=http://localhost:8080
+  flutter run --dart-define=FIREBASE_EMULATOR_HOST=localhost
   ```
 - **Physical device on the same LAN:**
   ```bash
-  flutter run --dart-define=MATCHING_API_BASE_URL=http://<your-machine-lan-ip>:8080
+  flutter run --flavor development --dart-define=FIREBASE_EMULATOR_HOST=<your-machine-lan-ip>
   ```
-- **Deployed service:**
+- **Deployed production service (required for production flavour):**
   ```bash
-  flutter run --dart-define=MATCHING_API_BASE_URL=https://your-matching-service.example.com
+  flutter build apk --release --flavor production --dart-define=FLAVOUR=production \
+    --dart-define=MATCHING_API_BASE_URL=https://<deployed-service>
   ```
+
+The server reads `PORT` from the hosting environment (default `8080`), so the same `tools/matching_server.dart` + `Dockerfile` can be deployed to any container host (Cloud Run, Render, etc.).
 
 ### Unavailability Behavior
 
@@ -218,11 +261,16 @@ test/                       # Unit, widget, and matching-server HTTP tests
   - Verify `android/app/google-services.json` (Android) and `ios/Runner/GoogleServiceInfo.plist` (iOS) exist for your target platform.
   - Before running `firebase deploy`, ensure `firebase.json`, `firestore.rules`, and `firestore.indexes.json` are in the repo root and you have run `firebase use --add <your-firebase-project-id>`.
 - **REST matching service unreachable:**
-  - On an **Android Emulator**, `localhost` points to the emulator itself—use `http://10.0.2.2:8080` (the default) to reach a server on your host machine.
+  - On an **Android Emulator**, `localhost` points to the emulator itself—use `http://10.0.2.2:8081` (the `development` default) to reach a server on your host machine.
   - On a **physical device**, use your host machine's LAN IP or a deployed HTTPS URL via `--dart-define=MATCHING_API_BASE_URL=...`.
   - Check that the matching service is running, listening on the configured port, and not blocked by a local firewall.
 
 ## Running the rules and integration tests
+
+Notes:
+- On Windows PowerShell, quote the list: `--only "auth,firestore"`.
+- Start the emulators with `--project dono-here-8e9dc`, the app's project ID.
+- On a physical Android phone, use your computer's Wi-Fi IP instead of `localhost` in `FIREBASE_EMULATOR_HOST`, with both on the same network.
 
 Rules tests need Node 24.12 or newer and Java 21:
 

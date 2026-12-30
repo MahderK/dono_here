@@ -15,5 +15,23 @@
     "ui": {
       "enabled": true
     }
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "buildConfigurations": {
+          "src/production": {
+            "projectId": "dono-here-8e9dc",
+            "appId": "1:42328187840:android:5c521591e2f28d4b899e25",
+            "fileOutput": "android/app/src/production/google-services.json"
+          },
+          "src/development": {
+            "projectId": "dono-here-8e9dc",
+            "appId": "1:42328187840:android:ff0ffe7502add78a899e25",
+            "fileOutput": "android/app/src/development/google-services.json"
+          }
+        }
+      }
+    }
   }
 }

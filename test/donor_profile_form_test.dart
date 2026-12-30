@@ -30,28 +30,33 @@ void main() {
     final form = container.read(donorProfileFormProvider);
     expect(form.bloodTypeError, isNotNull);
     expect(form.areaError, isNotNull);
-    expect(await container.read(donorRepositoryProvider).getByUserId('user-1'),
-        isNull);
+    expect(
+      await container.read(donorRepositoryProvider).getByUserId('user-1'),
+      isNull,
+    );
   });
 
-  test('submit with valid values saves the profile in the repository', () async {
-    final container = _containerForUserWithoutProfile();
-    await container.read(myDonorProfileProvider.future);
+  test(
+    'submit with valid values saves the profile in the repository',
+    () async {
+      final container = _containerForUserWithoutProfile();
+      await container.read(myDonorProfileProvider.future);
 
-    container.read(donorProfileFormProvider.notifier)
-      ..setBloodType(BloodType.bPositive)
-      ..setArea('Bole');
-    final saved = await container
-        .read(donorProfileFormProvider.notifier)
-        .submit();
+      container.read(donorProfileFormProvider.notifier)
+        ..setBloodType(BloodType.bPositive)
+        ..setArea('Bole');
+      final saved = await container
+          .read(donorProfileFormProvider.notifier)
+          .submit();
 
-    expect(saved, isTrue);
-    final stored = await container
-        .read(donorRepositoryProvider)
-        .getByUserId('user-1');
-    expect(stored, isNotNull);
-    expect(stored!.bloodType, BloodType.bPositive);
-    expect(stored.area, 'Bole');
-    expect(stored.isAvailable, isTrue);
-  });
+      expect(saved, isTrue);
+      final stored = await container
+          .read(donorRepositoryProvider)
+          .getByUserId('user-1');
+      expect(stored, isNotNull);
+      expect(stored!.bloodType, BloodType.bPositive);
+      expect(stored.area, 'Bole');
+      expect(stored.isAvailable, isTrue);
+    },
+  );
 }

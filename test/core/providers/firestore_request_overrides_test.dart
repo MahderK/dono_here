@@ -25,51 +25,50 @@ void main() {
     expect(requests, isEmpty);
   });
 
-  test('Firestore requests are wrapped in the Drift cache when active',
-      () async {
-    final adapter = FakeFirestoreAdapter();
-    final db = AppDatabase.inMemory();
-    final cache = DriftLocalCacheService(db);
-    final container = ProviderContainer(
-      overrides: [
-        ...firestoreRequestOverrides(adapter),
-        appDatabaseProvider.overrideWithValue(db),
-        activeLocalCacheProvider.overrideWithValue(cache),
-      ],
-    );
-    addTearDown(() async {
-      container.dispose();
-      await db.close();
-    });
+  test(
+    'Firestore requests are wrapped in the Drift cache when active',
+    () async {
+      final adapter = FakeFirestoreAdapter();
+      final db = AppDatabase.inMemory();
+      final cache = DriftLocalCacheService(db);
+      final container = ProviderContainer(
+        overrides: [
+          ...firestoreRequestOverrides(adapter),
+          appDatabaseProvider.overrideWithValue(db),
+          activeLocalCacheProvider.overrideWithValue(cache),
+        ],
+      );
+      addTearDown(() async {
+        container.dispose();
+        await db.close();
+      });
 
-    final repo = container.read(bloodRequestRepositoryProvider);
-    expect(repo, isA<CachedBloodRequestRepository>());
+      final repo = container.read(bloodRequestRepositoryProvider);
+      expect(repo, isA<CachedBloodRequestRepository>());
 
-    final request = BloodRequest(
-      id: 'req-firestore-1',
-      requesterId: 'user-1',
-      hospital: 'Black Lion Hospital',
-      area: 'Bole',
-      bloodTypeNeeded: BloodType.oPositive,
-      unitsNeeded: 1,
-      latitude: 9.01,
-      longitude: 38.76,
-      urgency: RequestUrgency.medium,
-      status: RequestStatus.open,
-      createdAt: DateTime.utc(2026, 12, 23, 9),
-    );
+      final request = BloodRequest(
+        id: 'req-firestore-1',
+        requesterId: 'user-1',
+        hospital: 'Black Lion Hospital',
+        area: 'Bole',
+        bloodTypeNeeded: BloodType.oPositive,
+        unitsNeeded: 1,
+        latitude: 9.01,
+        longitude: 38.76,
+        urgency: RequestUrgency.medium,
+        status: RequestStatus.open,
+        createdAt: DateTime.utc(2026, 12, 23, 9),
+      );
 
-    await repo.saveRequest(request);
-    expect(adapter.stored('bloodRequests', request.id), isNotNull);
-    expect((await cache.getCachedOpenRequests())?.data, [request]);
+      await repo.saveRequest(request);
+      expect(adapter.stored('bloodRequests', request.id), isNotNull);
+      expect((await cache.getCachedOpenRequests())?.data, [request]);
 
-    // Simulate going offline: reads fall back to the Drift copy and the
-    // status notifier shown by the offline banner reports stale data.
-    adapter.failWith = StateError('network unavailable');
-    expect(await repo.getOpenRequests(), [request]);
-    expect(
-      container.read(bloodRequestCacheStatusProvider).isOffline,
-      isTrue,
-    );
-  });
+      // Simulate going offline: reads fall back to the Drift copy and the
+      // status notifier shown by the offline banner reports stale data.
+      adapter.failWith = StateError('network unavailable');
+      expect(await repo.getOpenRequests(), [request]);
+      expect(container.read(bloodRequestCacheStatusProvider).isOffline, isTrue);
+    },
+  );
 }

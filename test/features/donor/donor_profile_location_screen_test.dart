@@ -60,10 +60,7 @@ void main() {
 
     await _tapUseLocation(tester);
 
-    expect(
-      find.text(LocationOutcome.found.message('Bole')!),
-      findsOneWidget,
-    );
+    expect(find.text(LocationOutcome.found.message('Bole')!), findsOneWidget);
     expect(find.text('Bole'), findsWidgets);
     expect(find.text('Open app settings'), findsNothing);
   });
@@ -159,9 +156,7 @@ void main() {
   testWidgets('the location button has a visible text label', (tester) async {
     await _pumpScreen(
       tester,
-      FakeLocationService(
-        const LocationUnavailable(LocationFailure.unknown),
-      ),
+      FakeLocationService(const LocationUnavailable(LocationFailure.unknown)),
     );
     await tester.pumpAndSettle();
 

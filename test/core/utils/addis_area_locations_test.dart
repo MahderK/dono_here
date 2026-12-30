@@ -38,24 +38,27 @@ void main() {
     expect(coarsenCoordinate(-1.2349), -1.23);
   });
 
-  test('haversineKm is zero for the same point and about 111 km per degree', () {
-    expect(
-      haversineKm(
-        fromLatitude: 9,
-        fromLongitude: 38,
-        toLatitude: 9,
-        toLongitude: 38,
-      ),
-      0,
-    );
-    expect(
-      haversineKm(
-        fromLatitude: 9,
-        fromLongitude: 38,
-        toLatitude: 10,
-        toLongitude: 38,
-      ),
-      closeTo(111.2, 0.5),
-    );
-  });
+  test(
+    'haversineKm is zero for the same point and about 111 km per degree',
+    () {
+      expect(
+        haversineKm(
+          fromLatitude: 9,
+          fromLongitude: 38,
+          toLatitude: 9,
+          toLongitude: 38,
+        ),
+        0,
+      );
+      expect(
+        haversineKm(
+          fromLatitude: 9,
+          fromLongitude: 38,
+          toLatitude: 10,
+          toLongitude: 38,
+        ),
+        closeTo(111.2, 0.5),
+      );
+    },
+  );
 }

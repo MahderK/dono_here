@@ -43,16 +43,22 @@ void main() {
       expect(await repository.getRequest('r1'), request);
     });
 
-    test('the stored document has the fields the security rules need', () async {
-      await repository.saveRequest(_request('r1'));
+    test(
+      'the stored document has the fields the security rules need',
+      () async {
+        await repository.saveRequest(_request('r1'));
 
-      final stored = adapter.stored(FirestoreCollections.bloodRequests, 'r1')!;
-      expect(stored['id'], 'r1');
-      expect(stored['requesterId'], 'user-1');
-      expect(stored['status'], 'open');
-      expect(stored['bloodTypeNeeded'], 'oPositive');
-      expect(stored['unitsNeeded'], 2);
-    });
+        final stored = adapter.stored(
+          FirestoreCollections.bloodRequests,
+          'r1',
+        )!;
+        expect(stored['id'], 'r1');
+        expect(stored['requesterId'], 'user-1');
+        expect(stored['status'], 'open');
+        expect(stored['bloodTypeNeeded'], 'oPositive');
+        expect(stored['unitsNeeded'], 2);
+      },
+    );
 
     test('a missing document returns null', () async {
       expect(await repository.getRequest('does-not-exist'), isNull);
@@ -79,19 +85,22 @@ void main() {
       expect(mine.first.id, 'new');
     });
 
-    test('saving with status fulfilled removes it from open requests', () async {
-      final request = _request('r1');
-      await repository.saveRequest(request);
-      await repository.saveRequest(
-        request.copyWith(status: RequestStatus.fulfilled),
-      );
+    test(
+      'saving with status fulfilled removes it from open requests',
+      () async {
+        final request = _request('r1');
+        await repository.saveRequest(request);
+        await repository.saveRequest(
+          request.copyWith(status: RequestStatus.fulfilled),
+        );
 
-      expect(
-        (await repository.getRequest('r1'))!.status,
-        RequestStatus.fulfilled,
-      );
-      expect(await repository.getOpenRequests(), isEmpty);
-    });
+        expect(
+          (await repository.getRequest('r1'))!.status,
+          RequestStatus.fulfilled,
+        );
+        expect(await repository.getOpenRequests(), isEmpty);
+      },
+    );
 
     test('a malformed document throws FormatException', () async {
       adapter.seed(FirestoreCollections.bloodRequests, 'bad', {
@@ -127,21 +136,24 @@ void main() {
       await requests.saveRequest(_request('r1'));
     });
 
-    test('responding writes a pending response that can be read back', () async {
-      final saved = await responses.respondToRequest(
-        requestId: 'r1',
-        donorId: 'donor-1',
-      );
+    test(
+      'responding writes a pending response that can be read back',
+      () async {
+        final saved = await responses.respondToRequest(
+          requestId: 'r1',
+          donorId: 'donor-1',
+        );
 
-      expect(saved.status, ResponseStatus.pending);
-      expect(await responses.getResponses('r1'), [saved]);
-      final stored = adapter.stored(
-        FirestoreCollections.requestResponses,
-        saved.id,
-      )!;
-      expect(stored['id'], saved.id);
-      expect(stored['donorId'], 'donor-1');
-    });
+        expect(saved.status, ResponseStatus.pending);
+        expect(await responses.getResponses('r1'), [saved]);
+        final stored = adapter.stored(
+          FirestoreCollections.requestResponses,
+          saved.id,
+        )!;
+        expect(stored['id'], saved.id);
+        expect(stored['donorId'], 'donor-1');
+      },
+    );
 
     test('a duplicate response returns the existing one', () async {
       final first = await responses.respondToRequest(

@@ -111,7 +111,12 @@ void main() {
     final store = InMemoryStore(
       bloodRequests: [aPlusRequest],
       donorProfiles: [
-        donor(id: 'd-exact', area: 'Bole', updatedAt: t0, bloodType: BloodType.aPositive),
+        donor(
+          id: 'd-exact',
+          area: 'Bole',
+          updatedAt: t0,
+          bloodType: BloodType.aPositive,
+        ),
         donor(
           id: 'd-compatible',
           area: 'Piassa',
@@ -155,7 +160,10 @@ void main() {
     expect(result, isNotNull);
     expect(result!.request.id, 'r-a+');
     // Both exact (A+) and compatible (O-) donors are returned; incompatible (B+) is not.
-    expect(result.donors.map((d) => d.id), containsAll(['d-exact', 'd-compatible']));
+    expect(
+      result.donors.map((d) => d.id),
+      containsAll(['d-exact', 'd-compatible']),
+    );
     expect(result.donors.map((d) => d.id), isNot(contains('d-incompatible')));
     expect(result.donors.map((d) => d.id), isNot(contains('d-unavailable')));
     expect(result.donors.map((d) => d.id), isNot(contains('d-invisible')));
@@ -168,35 +176,37 @@ void main() {
     expect(await container.read(nearbyDonorsProvider('nope').future), isNull);
   });
 
-  test('nearbyDonorsProvider preserves REST ranking and uses injected client',
-      () async {
-    http.Request? captured;
-    final container = ProviderContainer(
-      overrides: [
-        inMemoryStoreProvider.overrideWithValue(
-          InMemoryStore(bloodRequests: [request()]),
-        ),
-        httpClientProvider.overrideWithValue(
-          MockClient((req) async {
-            captured = req;
-            return http.Response(
-              '{"matches":['
-              '${matchJson(id: 'second', area: 'Piassa', rankScore: 0.7)},'
-              '${matchJson(id: 'first', area: 'Bole', rankScore: 0.98)}'
-              ']}',
-              200,
-            );
-          }),
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
+  test(
+    'nearbyDonorsProvider preserves REST ranking and uses injected client',
+    () async {
+      http.Request? captured;
+      final container = ProviderContainer(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(
+            InMemoryStore(bloodRequests: [request()]),
+          ),
+          httpClientProvider.overrideWithValue(
+            MockClient((req) async {
+              captured = req;
+              return http.Response(
+                '{"matches":['
+                '${matchJson(id: 'second', area: 'Piassa', rankScore: 0.7)},'
+                '${matchJson(id: 'first', area: 'Bole', rankScore: 0.98)}'
+                ']}',
+                200,
+              );
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    final result = await container.read(nearbyDonorsProvider('r1').future);
+      final result = await container.read(nearbyDonorsProvider('r1').future);
 
-    expect(captured!.url.path, '/v1/matching/donors');
-    expect(result!.donors.map((d) => d.id), ['second', 'first']);
-  });
+      expect(captured!.url.path, '/v1/matching/donors');
+      expect(result!.donors.map((d) => d.id), ['second', 'first']);
+    },
+  );
 
   test('nearbyDonorsProvider propagates typed REST errors', () async {
     final container = ProviderContainer(
@@ -205,15 +215,16 @@ void main() {
           InMemoryStore(bloodRequests: [request()]),
         ),
         httpClientProvider.overrideWithValue(
-          MockClient(
-            (_) async => throw const SocketException('Offline'),
-          ),
+          MockClient((_) async => throw const SocketException('Offline')),
         ),
       ],
     );
     addTearDown(container.dispose);
 
-    final subscription = container.listen(nearbyDonorsProvider('r1'), (_, _) {});
+    final subscription = container.listen(
+      nearbyDonorsProvider('r1'),
+      (_, _) {},
+    );
     addTearDown(subscription.close);
 
     await expectLater(
