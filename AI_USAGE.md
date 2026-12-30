@@ -179,3 +179,10 @@
 - **What I changed:** Applied the PR review fixes: removed the unused `_NoProfileYetCard` class, added the iOS and macOS location permission descriptions, updated the privacy, accessibility and AI usage documents, and ran analyze and tests.
 - **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
 - **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.
+
+### Final: F5 integration and rules tests
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI drafted the integration tests, rules tests, run instructions, a small `main.dart` change and the review fixes.
+- **What I changed:** Set up dependencies, merged `main`, applied the review fixes and ran the tests.
+- **Verification:** Rules tests 7/7 passed. Integration tests not yet run.

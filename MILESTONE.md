@@ -212,3 +212,8 @@ No issues found! (ran in 5.2s)
 ```text
 00:24 +65: All tests passed!
 ```
+
+## Final submission: F5 tests
+
+- Firestore rules tests (30 December 2026): 7 passed, 0 failed.
+- Integration tests: written, not yet run.
