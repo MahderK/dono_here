@@ -59,37 +59,46 @@ void main() {
     expect(await repository.getByUserId('nope'), isNull);
   });
 
-  test('getAvailableDonors leaves out unavailable and invisible donors', () async {
-    await repository.saveDonorProfile(_profile(id: 'ok', userId: 'u1'));
-    await repository.saveDonorProfile(
-      _profile(id: 'busy', userId: 'u2', isAvailable: false),
-    );
-    await repository.saveDonorProfile(
-      _profile(id: 'hidden', userId: 'u3', isVisible: false),
-    );
+  test(
+    'getAvailableDonors leaves out unavailable and invisible donors',
+    () async {
+      await repository.saveDonorProfile(_profile(id: 'ok', userId: 'u1'));
+      await repository.saveDonorProfile(
+        _profile(id: 'busy', userId: 'u2', isAvailable: false),
+      );
+      await repository.saveDonorProfile(
+        _profile(id: 'hidden', userId: 'u3', isVisible: false),
+      );
 
-    final donors = await repository.getAvailableDonors();
+      final donors = await repository.getAvailableDonors();
 
-    expect(donors.map((d) => d.id), ['ok']);
-  });
+      expect(donors.map((d) => d.id), ['ok']);
+    },
+  );
 
-  test('requesters get an approximate location, the owner the exact one', () async {
-    await repository.saveDonorProfile(
-      _profile(latitude: 9.03456, longitude: 38.74999),
-    );
+  test(
+    'requesters get an approximate location, the owner the exact one',
+    () async {
+      await repository.saveDonorProfile(
+        _profile(latitude: 9.03456, longitude: 38.74999),
+      );
 
-    final listed = (await repository.getAvailableDonors()).single;
-    expect(listed.latitude, 9.03);
-    expect(listed.longitude, 38.75);
+      final listed = (await repository.getAvailableDonors()).single;
+      expect(listed.latitude, 9.03);
+      expect(listed.longitude, 38.75);
 
-    final own = (await repository.getByUserId('user-1'))!;
-    expect(own.latitude, 9.03456);
-    expect(own.longitude, 38.74999);
+      final own = (await repository.getByUserId('user-1'))!;
+      expect(own.latitude, 9.03456);
+      expect(own.longitude, 38.74999);
 
-    // The exact location is what is stored.
-    final raw = adapter.stored(FirestoreCollections.donorProfiles, 'donor-1')!;
-    expect(raw['latitude'], 9.03456);
-  });
+      // The exact location is what is stored.
+      final raw = adapter.stored(
+        FirestoreCollections.donorProfiles,
+        'donor-1',
+      )!;
+      expect(raw['latitude'], 9.03456);
+    },
+  );
 
   test('an adapter failure is passed on, not hidden', () async {
     adapter.failWith = StateError('offline');

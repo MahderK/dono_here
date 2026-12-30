@@ -34,10 +34,9 @@ ProviderContainer _containerFor() {
 
 Future<ProviderContainer> _signedInContainer(String email) async {
   final container = _containerFor();
-  await container.read(authProvider.notifier).signIn(
-        email: email,
-        password: 'password123',
-      );
+  await container
+      .read(authProvider.notifier)
+      .signIn(email: email, password: 'password123');
   return container;
 }
 

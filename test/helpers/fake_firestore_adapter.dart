@@ -25,7 +25,10 @@ class FakeFirestoreAdapter implements FirestoreAdapter {
   }
 
   @override
-  Future<Map<String, dynamic>?> getDocument(String collection, String id) async {
+  Future<Map<String, dynamic>?> getDocument(
+    String collection,
+    String id,
+  ) async {
     _throwIfFailing();
     return stored(collection, id);
   }
@@ -36,11 +39,13 @@ class FakeFirestoreAdapter implements FirestoreAdapter {
     Map<String, Object?> where = const {},
   }) async {
     _throwIfFailing();
-    final documents = _data[collection]?.values ?? const <Map<String, dynamic>>[];
+    final documents =
+        _data[collection]?.values ?? const <Map<String, dynamic>>[];
     return documents
         .where(
-          (document) =>
-              where.entries.every((entry) => document[entry.key] == entry.value),
+          (document) => where.entries.every(
+            (entry) => document[entry.key] == entry.value,
+          ),
         )
         .map((document) => Map<String, dynamic>.of(document))
         .toList();

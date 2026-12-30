@@ -35,7 +35,10 @@ void main() {
     return container;
   }
 
-  Future<void> pumpSignIn(WidgetTester tester, ProviderContainer container) async {
+  Future<void> pumpSignIn(
+    WidgetTester tester,
+    ProviderContainer container,
+  ) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -53,10 +56,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Enter email'), findsOneWidget);
-    expect(
-      find.text('Password must be at least 6 characters'),
-      findsOneWidget,
-    );
+    expect(find.text('Password must be at least 6 characters'), findsOneWidget);
   });
 
   testWidgets('signs in with a seed account', (tester) async {
@@ -86,5 +86,4 @@ void main() {
     expect(find.text('Incorrect email or password.'), findsOneWidget);
     expect(container.read(authProvider).user, isNull);
   });
-
 }

@@ -55,6 +55,14 @@ Future<void> type(WidgetTester tester, String label, String text) async {
 Future<String> register(WidgetTester tester) async {
   final home = find.text('Home (Open Requests)');
   final needAccount = find.text('Need an account? Register');
+  // Wait for the loading spinner to give way to Home or Sign in.
+  for (
+    var i = 0;
+    i < 150 && home.evaluate().isEmpty && needAccount.evaluate().isEmpty;
+    i++
+  ) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
   if (needAccount.evaluate().isEmpty) {
     await pumpUntilFound(tester, home);
     await tap(tester, find.text('Sign Out'));

@@ -30,26 +30,29 @@ const _boleFix = LocationFound(latitude: 8.99612, longitude: 38.78604);
 
 void main() {
   group('Use my current location', () {
-    test('granted: fills area and coarse coordinates in the draft only', () async {
-      final container = _container(FakeLocationService(_boleFix));
-      await container.read(myDonorProfileProvider.future);
+    test(
+      'granted: fills area and coarse coordinates in the draft only',
+      () async {
+        final container = _container(FakeLocationService(_boleFix));
+        await container.read(myDonorProfileProvider.future);
 
-      await container
-          .read(donorProfileFormProvider.notifier)
-          .useCurrentLocation();
+        await container
+            .read(donorProfileFormProvider.notifier)
+            .useCurrentLocation();
 
-      final form = container.read(donorProfileFormProvider);
-      expect(form.locationOutcome, LocationOutcome.found);
-      expect(form.area, 'Bole');
-      expect(form.latitude, 9.0);
-      expect(form.longitude, 38.79);
-      expect(form.locationOutcome.isProblem, isFalse);
-      // Never silently saved: the repository still has no profile.
-      expect(
-        await container.read(donorRepositoryProvider).getByUserId('user-1'),
-        isNull,
-      );
-    });
+        final form = container.read(donorProfileFormProvider);
+        expect(form.locationOutcome, LocationOutcome.found);
+        expect(form.area, 'Bole');
+        expect(form.latitude, 9.0);
+        expect(form.longitude, 38.79);
+        expect(form.locationOutcome.isProblem, isFalse);
+        // Never silently saved: the repository still has no profile.
+        expect(
+          await container.read(donorRepositoryProvider).getByUserId('user-1'),
+          isNull,
+        );
+      },
+    );
 
     test('shows "locating" while waiting for the position', () async {
       final fake = FakeLocationService(_boleFix)
@@ -125,8 +128,7 @@ void main() {
 
     test('every outcome has its own message', () {
       final messages = [
-        for (final outcome in LocationOutcome.values)
-          outcome.message('Bole'),
+        for (final outcome in LocationOutcome.values) outcome.message('Bole'),
       ].whereType<String>().toList();
       // idle and locating have no message; the other seven are all different.
       expect(messages, hasLength(7));
