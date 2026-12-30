@@ -202,6 +202,7 @@ class _LocationSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: locating ? null : onUseLocation,
           icon: locating
               ? const SizedBox(
@@ -228,7 +229,11 @@ class _LocationSection extends StatelessWidget {
             ),
           ),
         if (recoveryLabel != null)
-          TextButton(onPressed: onRecover, child: Text(recoveryLabel)),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+            onPressed: onRecover,
+            child: Text(recoveryLabel),
+          ),
       ],
     );
   }

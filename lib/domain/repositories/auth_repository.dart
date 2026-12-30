@@ -4,10 +4,7 @@ import '../models/user.dart';
 abstract interface class AuthRepository {
   Future<User?> get currentUser;
 
-  Future<User> signIn({
-    required String email,
-    required String password,
-  });
+  Future<User> signIn({required String email, required String password});
 
   Future<User> register({
     required String fullName,

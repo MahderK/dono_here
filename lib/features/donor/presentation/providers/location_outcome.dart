@@ -26,16 +26,14 @@ enum LocationOutcome {
       'Location found. Your area is set to $area. Review it, then tap Save profile.',
     LocationOutcome.denied =>
       'Location permission denied. Enter your area manually.',
-    LocationOutcome.permanentlyDenied =>
-      'Location is blocked in Settings. Enable it there or enter your area manually.',
+    LocationOutcome.permanentlyDenied => 'Location is blocked in Settings. Enable it there or enter your area manually.',
     LocationOutcome.serviceDisabled =>
       'Location services are turned off. Enable them in Settings.',
     LocationOutcome.timedOut =>
       'Finding your location took too long. Try again.',
     LocationOutcome.failed =>
       'Something went wrong while finding your location. Try again.',
-    LocationOutcome.outsideAddisAbaba =>
-      'Your location looks like it is outside Addis Ababa. Choose your area manually.',
+    LocationOutcome.outsideAddisAbaba => 'Your location looks like it is outside Addis Ababa. Choose your area manually.',
   };
 
   /// Label of the recovery button (null = no recovery action).

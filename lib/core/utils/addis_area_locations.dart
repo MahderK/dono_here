@@ -29,7 +29,7 @@ const Map<String, ({double latitude, double longitude})> kAddisAreaCenters = {
 String? nearestAddisArea(
   double latitude,
   double longitude, {
-  double maxDistanceKm = 25,
+  double maxDistanceKm = 20,
 }) {
   String? nearest;
   var nearestDistance = double.infinity;

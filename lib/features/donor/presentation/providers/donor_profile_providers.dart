@@ -94,6 +94,7 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
     state = state.copyWith(locationOutcome: LocationOutcome.locating);
 
     final result = await ref.read(locationServiceProvider).getCurrentLocation();
+    if (state.locationOutcome != LocationOutcome.locating) return;
     switch (result) {
       case LocationFound(:final latitude, :final longitude):
         final coarseLatitude = coarsenCoordinate(latitude);
@@ -123,9 +124,17 @@ class DonorProfileFormNotifier extends Notifier<DonorProfileFormState> {
     final service = ref.read(locationServiceProvider);
     switch (state.locationOutcome) {
       case LocationOutcome.permanentlyDenied:
-        await service.openAppSettings();
+        try {
+          await service.openAppSettings();
+        } catch (_) {
+          state = state.copyWith(locationOutcome: LocationOutcome.failed);
+        }
       case LocationOutcome.serviceDisabled:
-        await service.openLocationSettings();
+        try {
+          await service.openLocationSettings();
+        } catch (_) {
+          state = state.copyWith(locationOutcome: LocationOutcome.failed);
+        }
       case LocationOutcome.denied ||
           LocationOutcome.timedOut ||
           LocationOutcome.failed:

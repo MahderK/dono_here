@@ -28,4 +28,4 @@ device with TalkBack or at 200% font scale are explicitly marked **Not yet**.
 
 ## Use my current location (Donor Profile)
 
-The button has a visible text label, and result messages are announced as a live region. The area can always be chosen manually. Touch target size has not been measured on a device.
+The button has a visible text label, and result messages are announced as a live region. The area can always be chosen manually. Both location buttons have a minimum height of 48dp.

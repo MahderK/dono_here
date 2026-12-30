@@ -6,7 +6,7 @@ import 'in_memory_store.dart';
 
 class InMemoryAuthRepository implements AuthRepository {
   InMemoryAuthRepository(this._store, {SessionStore? sessionStore})
-      : _sessionStore = sessionStore ?? InMemorySessionStore() {
+    : _sessionStore = sessionStore ?? InMemorySessionStore() {
     // Demo credential for all seed users in Milestone 1.
     for (final user in _store.users.values) {
       _passwords[_key(user.email)] = demoPassword;
@@ -35,10 +35,7 @@ class InMemoryAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<User> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<User> signIn({required String email, required String password}) async {
     final key = _key(email);
 
     final user = _store.users.values.firstWhere(

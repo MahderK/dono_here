@@ -9,9 +9,7 @@ import '../../core/services/location_service.dart';
 /// Asks for the lowest accuracy that is enough for "which area am I in", and
 /// only when the user taps the button (no background tracking).
 class GeolocatorLocationService implements LocationService {
-  const GeolocatorLocationService({
-    this.timeout = const Duration(seconds: 12),
-  });
+  const GeolocatorLocationService({this.timeout = const Duration(seconds: 12)});
 
   final Duration timeout;
 
