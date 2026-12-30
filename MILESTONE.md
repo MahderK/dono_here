@@ -212,3 +212,24 @@ No issues found! (ran in 5.2s)
 ```text
 00:24 +65: All tests passed!
 ```
+
+## Firestore security rules tests (F5)
+
+Command:
+
+```bash
+npx -y firebase-tools@14 emulators:exec --only firestore --project demo-donohere "npm --prefix rules_test test"
+```
+
+Output (30 December 2026):
+
+```
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1722.686208
+```
