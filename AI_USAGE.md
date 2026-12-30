@@ -259,3 +259,12 @@
 - **What I changed:** applied the resolution in `C:\Users\Wang\dono_here_share` keeping F2, F3, F5, and F4 entries and listing F4's generated files, then ran analyze, tests, and coverage.
 - **Error found and how verified:** Antigravity caught that PR #76's F4 entry omitted the generated file names and conflicted with `main` (PR #74, #75, #78), that F3 commit `ae9e65b` still contained `<REAL TEST COUNT>`, and that my first F4 test run (+182) was missing PR #74.
 - **Verification:** checked `AI_USAGE.md` has no conflict markers. Antigravity could not run `flutter test` in its VM (Flutter 3.50.0 vs `>=3.47.7 <3.48.0`) and could not push (HTTP 403).
+
+### Final: F9 documentation pack (#68)
+- **Member:** Maedot Berhanu
+- **AI-use level:** 2
+- **Tool:** Antigravity
+- **Generated files (Antigravity):** edits to `README.md`, `MILESTONE.md`, `RELEASE.md`, `PRIVACY.md`, and `AI_USAGE.md`.
+- **What I changed:** Added the feature list and Mermaid architecture diagram to `README.md`, added the honest Final Submission pre-tag draft & 10-area self-score table to `MILESTONE.md`, synced `RELEASE.md` with merged F1/F2/F3/F5 status, and updated the `PRIVACY.md` header.
+- **Error found and how verified:** `RELEASE.md` still stated *"no dangerous runtime permissions yet"* after F2 merged `ACCESS_COARSE_LOCATION`, and still marked Firestore rules deployment as pending even though it was verified live on SM A065F. Fixed both directly against `AndroidManifest.xml` and `MILESTONE.md`.
+- **Verification:** Docs-only PR; every status checked against `origin/main` (`d93725d`) and open PRs (`#72`, `#76`, `#77`, `#79`, `#80`).

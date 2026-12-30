@@ -2,6 +2,35 @@
 
 An app (`dono_here`) that helps blood donation services and donors coordinate and request donations so that the process is more efficient and accessible.
 
+## Features
+
+- **Authentication & session persistence (Story 1):** Firebase Auth (Email/Password) + Firestore `users`, with local session restore via `SharedPreferencesSessionStore`.
+- **Donor profile & device location (Story 2, F2):** Blood type, Addis Ababa area, availability/visibility toggles, optional last donation date, and **"Use my current location"** (`ACCESS_COARSE_LOCATION` only, rounded to ~1 km, distinct messages & recovery actions for every permission outcome).
+- **Create & track blood requests (Story 3):** Post blood requests with validation, view **My Requests**, and inspect details.
+- **Nearby donors & ranked suggestions (Stories 4 & 7):** Pure-Dart REST matching service (`tools/matching_server.dart`) ranking compatible, available, visible donors by exact compatibility, same area, and haversine distance, with typed errors and retry UI.
+- **Matching open requests & offline cache (Story 5):** Donors see open requests matching their blood type; Drift SQLite (`dono_here_cache`) caches requests and donor profiles behind `CachedBloodRequestRepository` / `CachedDonorRepository`, plus Firestore offline persistence.
+- **Respond & fulfill (Stories 6 & 8):** Eligible donors respond to requests once (`requestResponses`); requesters mark their own requests fulfilled.
+- **AI Request Assist (F3):** On-device outreach message drafter on Request Detail with explicit consent dialog, disclosure line, output validation, and editable preview (never auto-sent or saved without confirmation). See `AI_FEATURE.md`.
+- **Accessible states:** Shared `LoadingStateView`, `ErrorStateView` (with Retry), and `EmptyStateView` across data-backed screens with `Semantics` announcements.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI["Features / Screens (lib/features/*)"] --> Providers["Riverpod Providers (lib/core/providers/*)"]
+  Providers --> Domain["Domain Interfaces & Freezed Models (lib/domain/*)"]
+  Domain --> Auth["FirebaseAuthRepository + SessionStore (shared_preferences)"]
+  Domain --> FS["Firestore Repositories (users, donorProfiles, bloodRequests, requestResponses)"]
+  Domain --> Cache["Cached*Repository Decorators (Drift SQLite: dono_here_cache)"]
+  Cache --> FS
+  Domain --> REST["RestMatchingRepository -> tools/matching_server.dart"]
+  Providers --> Loc["LocationService -> GeolocatorLocationService (coarse GPS)"]
+  Providers --> AI["AiAssistService -> TemplateAiAssistService (on-device)"]
+```
+
+> **Note:** On `main`, the final release flavours (`F8`) and screenshots are tracked in `RELEASE.md` and `MILESTONE.md`.
+
+
 ## Prerequisites
 
 - **Flutter 3.47.7** (course toolchain, which bundles **Dart 3.13.5**)

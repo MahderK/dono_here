@@ -1,5 +1,57 @@
 # Dono Here — Milestone Reports
 
+# Final Submission — Dono Here *(in progress, pre-tag draft)*
+
+> **Honest status note:** Prepared for **F9 (`#68`)** against `main` (`d93725d`). Open teammate PRs (`#72` F7, `#76` F4, `#77` F10, `#79` F6, `#80` F5) and **F8 (`#67` flavours/icon/splash/signed build)** are still being completed; update this section with final clean-clone outputs, CI URL, and release build details right before tagging `final` in **F12 (`#71`)**.
+
+## 1. What Is Done / Not Done (Final)
+
+### Done on `main`
+- **F1 (`#60`, PR `#73`):** M2 evaluation fixes closed; emulator switch (`USE_FIREBASE_EMULATOR`, `FIREBASE_EMULATOR_HOST`) added; physical-device restart & REST verification recorded on Samsung SM A065F (Android 16) on 2026-12-27.
+- **F2 (`#61`, PR `#74`):** Coarse-only GPS device feature (`LocationService` / `GeolocatorLocationService`) on Donor Profile with distinct messages & recovery actions for every permission outcome and fake tests.
+- **F3 (`#62`, PR `#75`):** On-device AI Request Assist (`AiAssistService` / `TemplateAiAssistService`) with consent dialog, disclosure, output validation, editable preview, fake tests, and `AI_FEATURE.md`.
+- **F5 (`#64`, PR `#78`):** `integration_test/` suite for stories 1–8 and Firestore security rules test harness (`rules_test/`, **7/7 passing** against Firestore emulator).
+- **M2 foundation:** Firebase Auth + Cloud Firestore + Drift cache decorators + bundled REST matching server (`tools/matching_server.dart`).
+
+### Not Done / In Progress (before `final` tag)
+- **F7 (`#66`, PR `#72` open):** Light/dark theme, 360/900 px & 200% text-scale fixes, and `test/accessibility_test.dart` (awaiting merge).
+- **F4 (`#63`, PR `#76` open):** Failure-path tests, full screen-state tests, and coverage floor check.
+- **F6 (`#65`, PR `#79` open):** GitHub Actions CI workflow (awaiting merge and green run URL on `final`).
+- **F10 (`#69`, PR `#77` open):** `USER_TEST.md` and `DECISIONS.md`.
+- **F8 (`#67`):** `development` / `production` flavours, finalized application ID, custom icon & splash screen, and signed production `.apk`/`.aab`.
+- **F11 (`#70`):** Presentation deck & paired oral-check prep (separate PR).
+- **F12 (`#71`):** Final clean-clone command outputs, physical-device integration run, signed build attachment, and `final` tag.
+
+## 2. Team Contributions & Pull Requests (Final Milestone)
+
+| Member | GitHub | PRs authored (Final) | Primary reviews assigned |
+|---|---|---|---|
+| **Mahder Kassaw** | `MahderK` | [#73](https://github.com/MahderK/dono_here/pull/73) *(F1)* | F3 (`#75`), F9 |
+| **Maedot Berhanu** | `Maedotbbb` | [#72](https://github.com/MahderK/dono_here/pull/72) *(F7, open)*, F9 docs pack, F11 deck | F2 (`#74`), F6 (`#79`), F8 |
+| **Liya Belay** | `LeaBelay` | [#74](https://github.com/MahderK/dono_here/pull/74) *(F2)*, [#78](https://github.com/MahderK/dono_here/pull/78) *(F5)*, [#80](https://github.com/MahderK/dono_here/pull/80) *(open)* | F7 (`#72`), F10 (`#77`) |
+| **Wangari Dereje** | `wang-i` | [#75](https://github.com/MahderK/dono_here/pull/75) *(F3)*, [#76](https://github.com/MahderK/dono_here/pull/76) *(F4, open)* | F1 (`#73`), F5 (`#78`), F11 |
+| **Siham Tewekel** | `siham-collab` | [#77](https://github.com/MahderK/dono_here/pull/77) *(F10, open)*, [#79](https://github.com/MahderK/dono_here/pull/79) *(F6, open)* | F4 (`#76`) |
+
+## 3. Group Self-Score (Final Rubric — Pre-Tag Honest Snapshot)
+
+| Rubric area | Max | Current Self-Score | One-sentence evidence |
+|---|---|---|---|
+| Functionality | 20 | 18 *(pending F7/F8)* | All 8 stories work across Auth, Firestore, REST matching, Drift cache, GPS location (F2), and AI Request Assist (F3) with empty/offline/invalid-input states. |
+| Architecture | 15 | 15 | Feature-first folders with `go_router` navigation, Riverpod state, `freezed` models, and repository/service interfaces throughout `lib/`. |
+| Data and backend | 15 | 14 *(pending CI re-verify)* | Local Drift cache + `shared_preferences`, bundled REST server, Firebase Auth & Cloud Firestore are wired in `main.dart`, and `firestore.rules` passes 7/7 emulator rules tests (PR #78). |
+| Device feature | 5 | 5 | `LocationService` / `GeolocatorLocationService` (PR #74) uses `ACCESS_COARSE_LOCATION` only, handles every permission outcome distinctly, and is tested with `FakeLocationService`. |
+| AI feature | 5 | 5 | On-device `AiAssistService` / `TemplateAiAssistService` (PR #75) includes consent dialog, disclosure, output validation, editable preview, fake tests, and `AI_FEATURE.md`. |
+| Testing | 15 | 12 *(pending F4/F6/F5 run)* | 207 tests passed on F3 merge with ~79.9% M2 baseline coverage (excl. generated) and 7/7 rules tests; PRs #76 (F4), #79 (F6 CI), and physical-device F5 run are still finalizing. |
+| UX and accessibility | 10 | 7 *(pending F7 merge & TalkBack)* | Shared accessible state widgets (`LoadingStateView`, `ErrorStateView`, `EmptyStateView`) are on `main`; dark theme and 360/900 px tests are in open PR #72, and manual TalkBack check is still open. |
+| Release | 5 | 2 *(pending F8)* | `RELEASE.md`, `PRIVACY.md`, and `ACCESSIBILITY.md` match the code, while flavours, final application ID, custom icon/splash, and signed production APK are pending F8 (`#67`). |
+| Documentation | 5 | 4 *(pending screenshots & final outputs)* | `README.md` (with architecture diagram & setup), `MILESTONE.md`, `AI_USAGE.md`, `AI_FEATURE.md`, `PRIVACY.md`, `RELEASE.md`, and `ACCESSIBILITY.md` are updated truthfully; screenshots and final clean-clone output remain for F12. |
+| Process | 5 | 4 *(pending F6 CI green)* | All 5 members authored and reviewed PRs with merge commits and zero direct commits to `main`; GitHub Actions CI is in open PR #79. |
+
+*(Update scores and paste final clean-clone `pub get` / `analyze --fatal-infos` / `test --coverage` outputs, CI run URL, and signed build info in **F12** before tagging `final`.)*
+
+---
+---
+
 # Milestone 2 — Real Data Sources & Local Persistence
 
 **Tag:** `m2` · **Date:** 23 December 2026
