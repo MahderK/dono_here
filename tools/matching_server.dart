@@ -109,25 +109,16 @@ Future<void> handleMatchingRequest(
       return;
     }
     await _writeJson(request.response, 404, {
-      'error': {
-        'code': 'not_found',
-        'message': 'Endpoint not found',
-      },
+      'error': {'code': 'not_found', 'message': 'Endpoint not found'},
     });
   } on MatchingRequestException catch (error) {
     await _writeJson(request.response, 400, {
-      'error': {
-        'code': 'invalid_request',
-        'message': error.message,
-      },
+      'error': {'code': 'invalid_request', 'message': error.message},
     });
   } catch (error) {
     stderr.writeln('Matching service error: $error');
     await _writeJson(request.response, 500, {
-      'error': {
-        'code': 'server_error',
-        'message': 'Internal matching error',
-      },
+      'error': {'code': 'server_error', 'message': 'Internal matching error'},
     });
   }
 }

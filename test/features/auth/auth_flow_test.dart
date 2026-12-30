@@ -34,10 +34,9 @@ void main() {
   test('signIn sets the authenticated user from the repository', () async {
     final container = createContainer();
 
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: demoPassword,
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: demoPassword);
 
     final state = container.read(authProvider);
     expect(state.user?.id, 'user-2');
@@ -49,10 +48,9 @@ void main() {
   test('signIn rejects a wrong password', () async {
     final container = createContainer();
 
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: 'wrong-password',
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: 'wrong-password');
 
     final state = container.read(authProvider);
     expect(state.user, isNull);
@@ -62,7 +60,9 @@ void main() {
   test('register creates a user and signs them in', () async {
     final container = createContainer();
 
-    await container.read(authProvider.notifier).register(
+    await container
+        .read(authProvider.notifier)
+        .register(
           fullName: 'Test Donor',
           email: 'new.donor@example.com',
           phoneNumber: '0911000000',
@@ -79,83 +79,85 @@ void main() {
   test('signOut clears the authenticated user', () async {
     final container = createContainer();
 
-    await container.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: demoPassword,
-        );
+    await container
+        .read(authProvider.notifier)
+        .signIn(email: 'birhanu@example.com', password: demoPassword);
     await container.read(authProvider.notifier).signOut();
 
     expect(container.read(authProvider).user, isNull);
   });
 
-  test('session persists across container restart (simulated app restart)',
-      () async {
-    final sessionStore = InMemorySessionStore();
+  test(
+    'session persists across container restart (simulated app restart)',
+    () async {
+      final sessionStore = InMemorySessionStore();
 
-    final first = createContainer(sessionStore: sessionStore);
-    await first.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: demoPassword,
-        );
-    expect(first.read(authProvider).user?.id, 'user-2');
+      final first = createContainer(sessionStore: sessionStore);
+      await first
+          .read(authProvider.notifier)
+          .signIn(email: 'birhanu@example.com', password: demoPassword);
+      expect(first.read(authProvider).user?.id, 'user-2');
 
-    // Simulate app restart: new container, same session store + same repo store.
-    final secondStore = InMemoryStore.fromSeed(SeedData.sample());
-    final second = ProviderContainer(
-      overrides: [
-        inMemoryStoreProvider.overrideWithValue(secondStore),
-        sessionStoreProvider.overrideWithValue(sessionStore),
-        authRepositoryProvider.overrideWith(
-          (ref) => InMemoryAuthRepository(
-            ref.watch(inMemoryStoreProvider),
-            sessionStore: ref.watch(sessionStoreProvider),
+      // Simulate app restart: new container, same session store + same repo store.
+      final secondStore = InMemoryStore.fromSeed(SeedData.sample());
+      final second = ProviderContainer(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(secondStore),
+          sessionStoreProvider.overrideWithValue(sessionStore),
+          authRepositoryProvider.overrideWith(
+            (ref) => InMemoryAuthRepository(
+              ref.watch(inMemoryStoreProvider),
+              sessionStore: ref.watch(sessionStoreProvider),
+            ),
           ),
-        ),
-      ],
-    );
-    addTearDown(second.dispose);
-    final subscription = second.listen(authProvider, (previous, next) {});
-    addTearDown(subscription.close);
+        ],
+      );
+      addTearDown(second.dispose);
+      final subscription = second.listen(authProvider, (previous, next) {});
+      addTearDown(subscription.close);
 
-    // Allow restore microtask to run.
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+      // Allow restore microtask to run.
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
 
-    expect(second.read(authProvider).isInitialized, isTrue);
-    expect(second.read(authProvider).user?.id, 'user-2');
-  });
+      expect(second.read(authProvider).isInitialized, isTrue);
+      expect(second.read(authProvider).user?.id, 'user-2');
+    },
+  );
 
-  test('signOut clears persisted session so restart stays signed out', () async {
-    final sessionStore = InMemorySessionStore();
+  test(
+    'signOut clears persisted session so restart stays signed out',
+    () async {
+      final sessionStore = InMemorySessionStore();
 
-    final first = createContainer(sessionStore: sessionStore);
-    await first.read(authProvider.notifier).signIn(
-          email: 'birhanu@example.com',
-          password: demoPassword,
-        );
-    await first.read(authProvider.notifier).signOut();
+      final first = createContainer(sessionStore: sessionStore);
+      await first
+          .read(authProvider.notifier)
+          .signIn(email: 'birhanu@example.com', password: demoPassword);
+      await first.read(authProvider.notifier).signOut();
 
-    final secondStore = InMemoryStore.fromSeed(SeedData.sample());
-    final second = ProviderContainer(
-      overrides: [
-        inMemoryStoreProvider.overrideWithValue(secondStore),
-        sessionStoreProvider.overrideWithValue(sessionStore),
-        authRepositoryProvider.overrideWith(
-          (ref) => InMemoryAuthRepository(
-            ref.watch(inMemoryStoreProvider),
-            sessionStore: ref.watch(sessionStoreProvider),
+      final secondStore = InMemoryStore.fromSeed(SeedData.sample());
+      final second = ProviderContainer(
+        overrides: [
+          inMemoryStoreProvider.overrideWithValue(secondStore),
+          sessionStoreProvider.overrideWithValue(sessionStore),
+          authRepositoryProvider.overrideWith(
+            (ref) => InMemoryAuthRepository(
+              ref.watch(inMemoryStoreProvider),
+              sessionStore: ref.watch(sessionStoreProvider),
+            ),
           ),
-        ),
-      ],
-    );
-    addTearDown(second.dispose);
-    final subscription = second.listen(authProvider, (previous, next) {});
-    addTearDown(subscription.close);
+        ],
+      );
+      addTearDown(second.dispose);
+      final subscription = second.listen(authProvider, (previous, next) {});
+      addTearDown(subscription.close);
 
-    await Future<void>.delayed(Duration.zero);
-    await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
 
-    expect(second.read(authProvider).isInitialized, isTrue);
-    expect(second.read(authProvider).user, isNull);
-  });
+      expect(second.read(authProvider).isInitialized, isTrue);
+      expect(second.read(authProvider).user, isNull);
+    },
+  );
 }

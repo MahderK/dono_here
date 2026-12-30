@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Analyze, Format & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify generated files are up to date
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test tools
+
+      - name: Run static analyzer
+        run: flutter analyze --fatal-infos
+
+      - name: Run tests with coverage
+        run: flutter test --coverage
+
+      - name: Enforce 60% line coverage floor (excluding generated files)
+        run: |
+          if [ ! -f coverage/lcov.info ]; then
+            echo "::error::coverage/lcov.info was not generated."
+            exit 1
+          fi
+
+          # Strip *.g.dart and *.freezed.dart records from coverage/lcov.info
+          awk '
+            /^SF:/ {
+              file = substr($0, 4)
+              skip = (file ~ /\.g\.dart$/ || file ~ /\.freezed\.dart$/)
+            }
+            !skip { print }
+          ' coverage/lcov.info > coverage/lcov_filtered.info
+
+          # Compute line coverage percentage from LF / LH
+          metrics=$(awk -F: '
+            /^LF:/ { total += $2 }
+            /^LH:/ { covered += $2 }
+            END {
+              if (total == 0) {
+                printf "0 0 0.00\n"
+              } else {
+                printf "%d %d %.2f\n", total, covered, (covered / total) * 100
+              }
+            }
+          ' coverage/lcov_filtered.info)
+          read -r total covered pct <<< "$metrics"
+
+          echo "Line coverage (excluding generated files): ${pct}% (${covered}/${total} lines)"
+
+          if [ "$total" -eq 0 ]; then
+            echo "::error::No coverable lines found in coverage/lcov.info after filtering generated files."
+            exit 1
+          fi
+
+          if awk -v p="$pct" 'BEGIN { exit !(p < 60.0) }'; then
+            echo "::error::Line coverage ${pct}% (${covered}/${total}) is below the 60% minimum floor."
+            exit 1
+          fi

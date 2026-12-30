@@ -238,6 +238,11 @@ test/                       # Unit, widget, and matching-server HTTP tests
 
 ## Running the rules and integration tests
 
+Notes:
+- On Windows PowerShell, quote the list: `--only "auth,firestore"`.
+- Start the emulators with `--project dono-here-8e9dc`, the app's project ID.
+- On a physical Android phone, use your computer's Wi-Fi IP instead of `localhost` in `FIREBASE_EMULATOR_HOST`, with both on the same network.
+
 Rules tests need Node 24.12 or newer and Java 21:
 
 ```bash

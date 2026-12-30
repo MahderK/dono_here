@@ -29,9 +29,21 @@ void main() {
   });
 
   test('queryDocuments matches every where entry', () async {
-    await adapter.setDocument('things', 'a', {'id': 'a', 'color': 'red', 'on': true});
-    await adapter.setDocument('things', 'b', {'id': 'b', 'color': 'red', 'on': false});
-    await adapter.setDocument('things', 'c', {'id': 'c', 'color': 'blue', 'on': true});
+    await adapter.setDocument('things', 'a', {
+      'id': 'a',
+      'color': 'red',
+      'on': true,
+    });
+    await adapter.setDocument('things', 'b', {
+      'id': 'b',
+      'color': 'red',
+      'on': false,
+    });
+    await adapter.setDocument('things', 'c', {
+      'id': 'c',
+      'color': 'blue',
+      'on': true,
+    });
 
     final both = await adapter.queryDocuments(
       'things',

@@ -16,7 +16,7 @@ class MatchingRequestException implements Exception {
 /// `dart run tools/matching_server.dart` and unit-tested in `flutter test`.
 class MatchingService {
   MatchingService({List<Map<String, dynamic>> donors = const []})
-      : _donors = donors.map(parseDonor).toList(growable: false);
+    : _donors = donors.map(parseDonor).toList(growable: false);
 
   final List<Map<String, dynamic>> _donors;
 
@@ -102,10 +102,10 @@ class MatchingService {
   }
 
   Map<String, dynamic> health() => {
-        'status': 'ok',
-        'service': 'dono-here-matching',
-        'donors': _donors.length,
-      };
+    'status': 'ok',
+    'service': 'dono-here-matching',
+    'donors': _donors.length,
+  };
 
   /// Returns `{"matches": [...]}` ordered best match first.
   Map<String, dynamic> matchDonors(Object? payload) {
@@ -125,7 +125,10 @@ class MatchingService {
     for (final donor in _donors) {
       if (donor['isAvailable'] != true || donor['isVisible'] != true) continue;
 
-      final compatibility = _compatibility(bloodType, donor['bloodType'] as String);
+      final compatibility = _compatibility(
+        bloodType,
+        donor['bloodType'] as String,
+      );
       if (compatibility == null) continue;
 
       final sameArea = area.isNotEmpty && donor['area'] == area;
@@ -141,9 +144,7 @@ class MatchingService {
       matches.add({
         'donor': Map<String, dynamic>.of(donor),
         'compatibility': compatibility,
-        'distanceKm': distanceKm == null
-            ? null
-            : _roundDouble(distanceKm, 2),
+        'distanceKm': distanceKm == null ? null : _roundDouble(distanceKm, 2),
         'sameArea': sameArea,
         'rankScore': _rankScore(
           compatibility: compatibility,
@@ -154,8 +155,9 @@ class MatchingService {
     }
 
     matches.sort((a, b) {
-      final byScore = (b['rankScore'] as double)
-          .compareTo(a['rankScore'] as double);
+      final byScore = (b['rankScore'] as double).compareTo(
+        a['rankScore'] as double,
+      );
       if (byScore != 0) return byScore;
       final aId = (a['donor'] as Map<String, dynamic>)['id'] as String;
       final bId = (b['donor'] as Map<String, dynamic>)['id'] as String;
@@ -186,16 +188,12 @@ class MatchingService {
   static double _roundDouble(double value, int places) =>
       double.parse(value.toStringAsFixed(places));
 
-  double _haversineKm(
-    double lat1,
-    double lon1,
-    double lat2,
-    double lon2,
-  ) {
+  double _haversineKm(double lat1, double lon1, double lat2, double lon2) {
     const radiusKm = 6371.0;
     final dLat = _toRadians(lat2 - lat1);
     final dLon = _toRadians(lon2 - lon1);
-    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(_toRadians(lat1)) *
             math.cos(_toRadians(lat2)) *
             math.sin(dLon / 2) *
