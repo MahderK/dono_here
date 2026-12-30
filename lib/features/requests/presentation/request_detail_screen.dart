@@ -10,6 +10,7 @@ import '../../../domain/models/enums.dart';
 import '../../donor/presentation/widgets/respond_section.dart';
 import '../../matching/presentation/providers/matching_providers.dart';
 import 'providers/requests_providers.dart';
+import 'widgets/request_assist_section.dart';
 
 class RequestDetailScreen extends ConsumerWidget {
   const RequestDetailScreen({super.key, required this.requestId});
@@ -64,7 +65,12 @@ class RequestDetailScreen extends ConsumerWidget {
               item.status != RequestStatus.cancelled;
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               Text(
                 item.hospital,
@@ -107,6 +113,7 @@ class RequestDetailScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               RespondSection(request: item),
+              if (canFulfill) RequestAssistSection(request: item),
             ],
           );
         },
