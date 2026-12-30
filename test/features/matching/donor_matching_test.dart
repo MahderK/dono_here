@@ -23,43 +23,40 @@ BloodRequest requestFor(BloodType bloodType) {
 }
 
 void main() {
-  test(
-    'finds only available, visible donors with a compatible blood type',
-    () async {
-      final seed = SeedData.sample();
-      final store = InMemoryStore(
-        users: seed.users,
-        donorProfiles: [
-          ...seed.donorProfiles,
-          DonorProfile(
-            id: 'donor-3',
-            userId: 'user-4',
-            area: 'Bole',
-            bloodType: BloodType.oPositive,
-            latitude: 9.02,
-            longitude: 38.75,
-            isAvailable: false,
-            isVisible: true,
-            updatedAt: DateTime.utc(2026, 2, 1),
-          ),
-        ],
-        bloodRequests: seed.bloodRequests,
-        responses: seed.responses,
-      );
-      final repository = InMemoryMatchingRepository(store);
+  test('finds only available, visible donors with a compatible blood type', () async {
+    final seed = SeedData.sample();
+    final store = InMemoryStore(
+      users: seed.users,
+      donorProfiles: [
+        ...seed.donorProfiles,
+        DonorProfile(
+          id: 'donor-3',
+          userId: 'user-4',
+          area: 'Bole',
+          bloodType: BloodType.oPositive,
+          latitude: 9.02,
+          longitude: 38.75,
+          isAvailable: false,
+          isVisible: true,
+          updatedAt: DateTime.utc(2026, 2, 1),
+        ),
+      ],
+      bloodRequests: seed.bloodRequests,
+      responses: seed.responses,
+    );
+    final repository = InMemoryMatchingRepository(store);
 
-      final oPositive = await repository.findDonorsFor(
-        requestFor(BloodType.oPositive),
-      );
-      expect(oPositive.map((donor) => donor.id), ['donor-1']);
+    final oPositive = await repository.findDonorsFor(
+      requestFor(BloodType.oPositive),
+    );
+    expect(oPositive.map((donor) => donor.id), ['donor-1']);
 
-      // O+ donor-1 is compatible with A+, while unavailable donor-3 is excluded.
-      final aPositive = await repository.findDonorsFor(
-        requestFor(BloodType.aPositive),
-      );
-      expect(aPositive.map((donor) => donor.id), ['donor-1', 'donor-2']);
-    },
-  );
+    // O+ donor-1 is compatible with A+, while unavailable donor-3 is excluded.
+    final aPositive = await repository.findDonorsFor(
+      requestFor(BloodType.aPositive),
+    );
+    expect(aPositive.map((donor) => donor.id), ['donor-1', 'donor-2']);
+  });
 
   test('records a pending response for a matching request and donor', () async {
     final seed = SeedData.sample();

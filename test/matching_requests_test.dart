@@ -60,30 +60,28 @@ void main() {
     });
 
     test('matching list drops a request once it is fulfilled', () async {
-    // user-2 is the seeded O+ donor; request-1 is an open O+ request.
-    final container = ProviderContainer(
-      overrides: [
-        currentRequesterIdProvider.overrideWithValue('user-2'),
-        currentUserProvider.overrideWith(
-          (ref) => SeedData.sample().users[1],
-        ),
-      ],
-    );
-    addTearDown(container.dispose);
+      // user-2 is the seeded O+ donor; request-1 is an open O+ request.
+      final container = ProviderContainer(
+        overrides: [
+          currentRequesterIdProvider.overrideWithValue('user-2'),
+          currentUserProvider.overrideWith((ref) => SeedData.sample().users[1]),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    var items = await container.read(matchingRequestsProvider.future);
-    expect(items.map((i) => i.request.id), contains('request-1'));
+      var items = await container.read(matchingRequestsProvider.future);
+      expect(items.map((i) => i.request.id), contains('request-1'));
 
-    final repository = container.read(bloodRequestRepositoryProvider);
-    final request = (await repository.getRequest('request-1'))!;
-    await repository.saveRequest(
-      request.copyWith(status: RequestStatus.fulfilled),
-    );
-    container.invalidate(openRequestsProvider);
+      final repository = container.read(bloodRequestRepositoryProvider);
+      final request = (await repository.getRequest('request-1'))!;
+      await repository.saveRequest(
+        request.copyWith(status: RequestStatus.fulfilled),
+      );
+      container.invalidate(openRequestsProvider);
 
-    items = await container.read(matchingRequestsProvider.future);
-    expect(items.map((i) => i.request.id), isNot(contains('request-1')));
-  });
+      items = await container.read(matchingRequestsProvider.future);
+      expect(items.map((i) => i.request.id), isNot(contains('request-1')));
+    });
 
     test('hides the donor own requests', () {
       final result = filterRequestsForDonor(

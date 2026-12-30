@@ -42,7 +42,9 @@ void main() {
     addTearDown(container.dispose);
 
     await expectLater(
-      container.read(myRequestsProvider.notifier).createRequest(
+      container
+          .read(myRequestsProvider.notifier)
+          .createRequest(
             bloodType: BloodType.oPositive,
             units: 1,
             hospital: 'Tikur Anbessa',
