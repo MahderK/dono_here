@@ -79,13 +79,13 @@ This document records key architectural and engineering decisions made in **Dono
 ## 5. No Golden Image Tests in CI; Deterministic Unit & Widget Tests Instead
 
 - **Context:**  
-  The 5-person team develops across both Windows and macOS machines, and the repository currently has no `.github/workflows/` CI runner configured (verification is run locally before opening each PR per `.github/pull_request_template.md`).
+  The 5-person team develops across both Windows and macOS machines, while GitHub Actions CI (`.github/workflows/ci.yml` in PR #79) runs on `ubuntu-latest` (Linux) with `flutter analyze --fatal-infos`, `dart format`, `build_runner`, `flutter test --coverage`, and a 60% line-coverage floor.
 - **Options:**
-  1. Add pixel-exact golden screenshot tests (`matchesGoldenFile`) for all 7 screens.
-  2. Enforce `flutter analyze --fatal-infos` and `flutter test` (unit, repository, provider, and widget tests) locally, paired with manual on-device checks (`MILESTONE.md` §5, `ACCESSIBILITY.md`).
+  1. Add pixel-exact golden screenshot tests (`matchesGoldenFile`) for all 7 screens (and maintain Linux-generated golden baselines via `workflow_dispatch` or Docker).
+  2. Enforce `flutter analyze --fatal-infos` and `flutter test` (unit, repository, provider, and widget tests) locally and on `ubuntu-latest` CI, paired with manual on-device checks (`MILESTONE.md` §5, `ACCESSIBILITY.md`).
 - **Decision:**  
-  Do not add golden image tests; rely on `flutter analyze --fatal-infos` and `flutter test` (165+ tests) plus documented physical-device verification.
+  Do not add golden image tests; rely on `flutter analyze --fatal-infos` and `flutter test` (222+ tests on `main`) plus documented physical-device verification.
 - **Reason:**  
-  Golden tests produce false-positive pixel diffs across Windows, macOS, and Linux due to host font-rendering differences unless pinned to a single Linux Docker image in CI.
+  Golden tests produce false-positive pixel diffs between developers' Windows/macOS machines and the `ubuntu-latest` CI runner due to host font-rendering differences unless every baseline is generated inside a pinned Linux container.
 - **Consequence:**  
-  Tests run quickly and deterministically on every team member's machine without cross-OS golden churn, while visual regressions (such as 200% font-scale overflow noted in `ACCESSIBILITY.md`) require manual device inspection.
+  Tests run quickly and deterministically both locally and on `ubuntu-latest` CI without cross-OS golden churn, while visual regressions (such as 200% font-scale overflow noted in `ACCESSIBILITY.md`) require manual device inspection.
