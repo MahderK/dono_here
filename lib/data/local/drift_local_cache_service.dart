@@ -73,7 +73,10 @@ class DriftLocalCacheService implements LocalCacheService {
   ) async {
     final row = await _db.getBloodRequestRowById(id);
     if (row == null) return null;
-    return CachedResult(data: _toBloodRequest(row), cachedAt: row.cachedAt.toUtc());
+    return CachedResult(
+      data: _toBloodRequest(row),
+      cachedAt: row.cachedAt.toUtc(),
+    );
   }
 
   @override
@@ -115,7 +118,10 @@ class DriftLocalCacheService implements LocalCacheService {
   ) async {
     final row = await _db.getDonorProfileRowByUserId(userId);
     if (row == null) return null;
-    return CachedResult(data: _toDonorProfile(row), cachedAt: row.cachedAt.toUtc());
+    return CachedResult(
+      data: _toDonorProfile(row),
+      cachedAt: row.cachedAt.toUtc(),
+    );
   }
 
   @override

@@ -75,23 +75,15 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      final user = await ref.read(authRepositoryProvider).signIn(
-            email: email.trim(),
-            password: password,
-          );
+      final user = await ref
+          .read(authRepositoryProvider)
+          .signIn(email: email.trim(), password: password);
 
-      state = state.copyWith(
-        user: user,
-        isLoading: false,
-        isInitialized: true,
-      );
+      state = state.copyWith(user: user, isLoading: false, isInitialized: true);
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
@@ -116,7 +108,9 @@ class AuthNotifier extends Notifier<AuthState> {
         orElse: () => throw StateError('Unknown role: $role'),
       );
 
-      final user = await ref.read(authRepositoryProvider).register(
+      final user = await ref
+          .read(authRepositoryProvider)
+          .register(
             fullName: fullName.trim(),
             email: email.trim(),
             phoneNumber: phoneNumber.trim(),
@@ -124,11 +118,7 @@ class AuthNotifier extends Notifier<AuthState> {
             password: password,
           );
 
-      state = state.copyWith(
-        user: user,
-        isLoading: false,
-        isInitialized: true,
-      );
+      state = state.copyWith(user: user, isLoading: false, isInitialized: true);
     } catch (error) {
       state = state.copyWith(
         isLoading: false,

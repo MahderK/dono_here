@@ -179,3 +179,10 @@
 - **What I changed:** connected the widget to `request_detail_screen.dart` and added bottom safe-area padding, following Claude's instructions.
 - **Errors found and how verified:** (1) the first version showed no consent dialog for the on-device drafter. Claude found this by comparing with the rubric, and a cancel-dialog test covers the fix. (2) On a real phone, Dismiss and Use text sat behind the navigation bar.
 - **Verification:** `flutter analyze --fatal-infos` clean; 176 tests passed; manual check on Samsung Galaxy S24, 29 December 2026, before the padding fix: draft, consent cancel and copy.
+### Final: F2 device location
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI helped with the location feature, its tests, the privacy and accessibility notes, and the review fixes.
+- **What I changed:** Applied the PR review fixes: removed the unused `_NoProfileYetCard` class, added the iOS and macOS location permission descriptions, updated the privacy, accessibility and AI usage documents, and ran analyze and tests.
+- **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
+- **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.

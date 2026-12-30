@@ -48,7 +48,7 @@ class FirestoreRequestResponseRepository implements RequestResponseRepository {
     final id = 'response-$requestId-$donorId';
     final existing = await _adapter.getDocument(_collection, id);
     if (existing != null) return requestResponseFromFirestore(existing);
-        if (request['status'] != 'open') {
+    if (request['status'] != 'open') {
       throw StateError('Blood request is no longer open: $requestId');
     }
     final response = RequestResponse(
