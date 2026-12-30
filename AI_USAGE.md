@@ -204,3 +204,12 @@
 - **AI assistance:** AI drafted the integration tests, rules tests, run instructions, a small `main.dart` change and the review fixes.
 - **What I changed:** Set up dependencies, merged `main`, applied the review fixes and ran the tests.
 - **Verification:** Rules tests 7/7 passed. Integration tests not yet run.
+
+### Final: F9 documentation pack (#68)
+- **Member:** Maedot Berhanu
+- **AI-use level:** 2
+- **Tool:** Antigravity
+- **Generated files (Antigravity):** edits to `README.md`, `MILESTONE.md`, `RELEASE.md`, `PRIVACY.md`, and `AI_USAGE.md`.
+- **What I changed:** Added the feature list and Mermaid architecture diagram to `README.md`, added the honest Final Submission pre-tag draft & 10-area self-score table to `MILESTONE.md`, synced `RELEASE.md` with merged F1/F2/F3/F5 status, and updated the `PRIVACY.md` header.
+- **Error found and how verified:** `RELEASE.md` still stated *"no dangerous runtime permissions yet"* after F2 merged `ACCESS_COARSE_LOCATION`, and still marked Firestore rules deployment as pending even though it was verified live on SM A065F. Fixed both directly against `AndroidManifest.xml` and `MILESTONE.md`.
+- **Verification:** Docs-only PR; every status checked against `origin/main` (`d93725d`) and open PRs (`#72`, `#76`, `#77`, `#79`, `#80`).

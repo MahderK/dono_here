@@ -1,7 +1,9 @@
 # Privacy policy and data safety — DonoHere
 
-First-pass document for Milestone 2 (Issue #37), cross-checked against
-`firestore.rules`, `lib/data/firestore/`, `lib/data/local/` (PR #45), and
+Updated for the Final Submission (**F9**, Issue `#68`), cross-checked against
+`firestore.rules`, `lib/data/firestore/`, `lib/data/local/`,
+`lib/data/services/geolocator_location_service.dart` (F2),
+`lib/data/services/template_ai_assist_service.dart` (F3), and
 `android/app/src/main/AndroidManifest.xml`.
 
 ## Privacy policy
