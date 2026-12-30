@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/repository_providers.dart';
 import '../../../../domain/models/blood_request.dart';
+import '../../../../domain/models/blood_type_compatibility.dart';
 import '../../../../domain/models/donor_profile.dart';
 import '../../../../domain/models/request_response.dart';
 import '../../../donor/presentation/providers/donor_profile_providers.dart';
@@ -23,34 +24,43 @@ double distanceKm({
   final lat1 = _toRadians(fromLatitude);
   final lat2 = _toRadians(toLatitude);
 
-  final a = math.pow(math.sin(dLat / 2), 2) +
+  final a =
+      math.pow(math.sin(dLat / 2), 2) +
       math.cos(lat1) * math.cos(lat2) * math.pow(math.sin(dLon / 2), 2);
   return earthRadiusKm * 2 * math.asin(math.sqrt(a));
 }
 
 double _toRadians(double degrees) => degrees * math.pi / 180;
 
+Duration? _noAutoRetry(int retryCount, Object error) => null;
+
 /// Donors that can answer a request, in the REST service's ranked order.
-final nearbyDonorsProvider =
-    FutureProvider.family<List<DonorProfile>, String>((ref, requestId) async {
+final nearbyDonorsProvider = FutureProvider.family<List<DonorProfile>, String>((
+  ref,
+  requestId,
+) async {
   final request = await ref.watch(requestDetailProvider(requestId).future);
   if (request == null) return const [];
 
   return ref.watch(matchingRepositoryProvider).findDonorsFor(request);
-}, retry: (retryCount, error) => null);
+}, retry: _noAutoRetry);
 
 /// Responses already recorded for a request; used to avoid double-responding.
 final requestResponsesProvider =
     FutureProvider.family<List<RequestResponse>, String>((ref, requestId) {
-  return ref.watch(requestResponseRepositoryProvider).getResponses(requestId);
-});
+      return ref
+          .watch(requestResponseRepositoryProvider)
+          .getResponses(requestId);
+    }, retry: _noAutoRetry);
 
 /// Open requests shown on Home.
 ///
 /// A signed-in donor with a saved profile sees only requests matching their
 /// blood type, nearest first. Everyone else gets the full open list (useful
 /// for the requester side of the milestone demo).
-final visibleOpenRequestsProvider = FutureProvider<List<BloodRequest>>((ref) async {
+final visibleOpenRequestsProvider = FutureProvider<List<BloodRequest>>((
+  ref,
+) async {
   final open = await ref.watch(openRequestsProvider.future);
   final profile = await ref.watch(myDonorProfileProvider.future);
 
@@ -59,18 +69,27 @@ final visibleOpenRequestsProvider = FutureProvider<List<BloodRequest>>((ref) asy
   }
 
   final matching = open
-      .where((request) => request.bloodTypeNeeded == profile.bloodType)
+      .where(
+        (request) => isBloodTypeCompatible(
+          donor: profile.bloodType,
+          recipient: request.bloodTypeNeeded,
+        ),
+      )
       .toList();
-  return matching
-    ..sort((a, b) => distanceKm(
+  return matching..sort(
+    (a, b) =>
+        distanceKm(
           fromLatitude: profile.latitude,
           fromLongitude: profile.longitude,
           toLatitude: a.latitude,
           toLongitude: a.longitude,
-        ).compareTo(distanceKm(
-          fromLatitude: profile.latitude,
-          fromLongitude: profile.longitude,
-          toLatitude: b.latitude,
-          toLongitude: b.longitude,
-        )));
-});
+        ).compareTo(
+          distanceKm(
+            fromLatitude: profile.latitude,
+            fromLongitude: profile.longitude,
+            toLatitude: b.latitude,
+            toLongitude: b.longitude,
+          ),
+        ),
+  );
+}, retry: _noAutoRetry);

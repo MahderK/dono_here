@@ -36,7 +36,8 @@ class RequestDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final request = ref.watch(requestDetailProvider(requestId));
     final currentUserId = ref.watch(currentRequesterIdProvider);
-    final responses = ref.watch(requestResponsesProvider(requestId)).value ?? const [];
+    final responses =
+        ref.watch(requestResponsesProvider(requestId)).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Request Detail')),

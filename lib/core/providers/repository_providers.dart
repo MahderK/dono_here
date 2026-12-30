@@ -115,7 +115,9 @@ final matchingRepositoryProvider = Provider<MatchingRepository>((ref) {
   );
 });
 
-/// Placeholder until #32 replaces it with the Firestore implementation.
+/// Defaults to an in-memory implementation so tests don't touch Firebase.
+/// `main.dart` overrides this with [FirestoreRequestResponseRepository] via
+/// `firestoreRequestOverrides`.
 final requestResponseRepositoryProvider = Provider<RequestResponseRepository>(
   (ref) => InMemoryRequestResponseRepository(ref.watch(inMemoryStoreProvider)),
 );

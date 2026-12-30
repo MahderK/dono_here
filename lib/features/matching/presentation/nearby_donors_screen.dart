@@ -20,7 +20,8 @@ class NearbyDonorsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Nearby Donors')),
       body: result.when(
-        loading: () => const LoadingStateView(label: 'Finding nearby donors...'),
+        loading: () =>
+            const LoadingStateView(label: 'Finding nearby donors...'),
         error: (error, _) => ErrorStateView(
           message: error is MatchingApiException
               ? error.userMessage

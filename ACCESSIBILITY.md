@@ -26,3 +26,7 @@ targets, labels, and contrast in both light and dark themes; `360 px` and
 
 **Problems only TalkBack or the large font showed:**
 - **Not checked with TalkBack on a physical device yet.** Large-font (200%) checks were run via `TextScaler.linear(2.0)` in widget tests. Complete the team TalkBack walk-through before tagging `final` if a device is available.
+
+## Use my current location (Donor Profile)
+
+The button has a visible text label, and result messages are announced as a live region. The area can always be chosen manually. Both location buttons have a minimum height of 48dp.

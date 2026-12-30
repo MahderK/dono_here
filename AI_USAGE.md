@@ -182,3 +182,11 @@
 - **AI assistance:** AI helped draft `AppTheme.light` / `AppTheme.dark` (`lib/core/theme/app_theme.dart`), responsive fixes in `home_screen.dart` and `request_detail_screen.dart`, automated accessibility/overflow tests (`test/accessibility_test.dart`), and updates to `ACCESSIBILITY.md`.
 - **What I changed:** Wired `ThemeMode.system` in `lib/app.dart`, added explicit `Semantics` label on the `Clear date` `IconButton` in `donor_profile_screen.dart`, replaced the unlabelled startup spinner with `LoadingStateView`, and kept `ACCESSIBILITY.md` honest about TalkBack still needing an on-device check.
 - **Verification:** `flutter analyze --fatal-infos` clean; `flutter test test/accessibility_test.dart` (7/7 passed) and affected screen/widget tests passed.
+
+### Final: F2 device location
+- **Member:** Liya Belay
+- **AI-use level:** 3
+- **AI assistance:** AI helped with the location feature, its tests, the privacy and accessibility notes, and the review fixes.
+- **What I changed:** Applied the PR review fixes: removed the unused `_NoProfileYetCard` class, added the iOS and macOS location permission descriptions, updated the privacy, accessibility and AI usage documents, and ran analyze and tests.
+- **Error found and how I verified it:** `flutter analyze --fatal-infos` failed on an unused `_NoProfileYetCard` class; removed it and ran analyze again.
+- **Verification:** Ran `flutter analyze --fatal-infos` and `flutter test`.

@@ -69,6 +69,9 @@ class CachedBloodRequestRepository implements BloodRequestRepository {
         final cachedAt = _clock().toUtc();
         await _cache.upsertBloodRequest(remoteItem, cachedAt: cachedAt);
         _onStatusChanged?.call(CacheStatus.live(lastCachedAt: cachedAt));
+      } else {
+        // A successful "not found" means we're online; clear stale offline state.
+        _onStatusChanged?.call(const CacheStatus.live());
       }
       return remoteItem;
     } catch (_) {

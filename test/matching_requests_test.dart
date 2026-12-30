@@ -43,17 +43,20 @@ final _donor = DonorProfile(
 
 void main() {
   group('filterRequestsForDonor', () {
-    test('keeps only open requests that need the donor blood type', () {
+    test('keeps open requests compatible with the donor blood type', () {
       final result = filterRequestsForDonor(
         requests: [
-          _request(id: 'match'),
-          _request(id: 'wrong-type', bloodType: BloodType.aPositive),
+          _request(id: 'exact'),
+          // O+ can donate to AB+ (compatible, not exact).
+          _request(id: 'compatible', bloodType: BloodType.abPositive),
+          // O+ cannot donate to A-.
+          _request(id: 'incompatible', bloodType: BloodType.aNegative),
           _request(id: 'fulfilled', status: RequestStatus.fulfilled),
         ],
         profile: _donor,
         currentUserId: 'user-9',
       );
-      expect(result.map((r) => r.id), ['match']);
+      expect(result.map((r) => r.id), ['exact', 'compatible']);
     });
 
     test('matching list drops a request once it is fulfilled', () async {
