@@ -103,7 +103,12 @@ First-pass document for Milestone 2 (Issue #37), cross-checked against
 
 **Permissions and why each is needed:**
 
-| Permission (from `AndroidManifest.xml`) | Used for | Data it gives the app |
+| Permission (from merged signed production `AndroidManifest.xml`) | Used for | Data it gives the app |
 |---|---|---|
 | `ACCESS_COARSE_LOCATION` | Suggesting your donor area, only when you tap "Use my current location" | Approximate location, rounded to ~1 km when saved |
 | `INTERNET` *(declared in `android/app/src/main/AndroidManifest.xml` so it is present in every build flavour)* | Firebase Auth/Firestore and REST matching API requests | Network access only |
+| `ACCESS_NETWORK_STATE` *(merged from AndroidX/Firebase plugins)* | Checking connectivity for network error handling | Network availability flag only; no user data |
+| `READ_GSERVICES` *(merged from Firebase/Google Play services)* | Reading Google Services configuration on the device | Device configuration only; no user data |
+| `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` *(merged from AndroidX Core)* | Protecting dynamically registered broadcast receivers | No user data |
+
+Verified with `aapt2 dump permissions` on signed `app-production-release.apk` (`com.donohere.app`, version 1.0.0+1, cert SHA-256 `6ef56fcd…`); no other dangerous permissions are requested.

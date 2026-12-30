@@ -36,16 +36,21 @@ Legend: `[x]` **Pass** · `[ ]` **Not yet** (action needed before final release)
 ## Build
 - [x] Release keystore created and backed up outside git — **Pass:** `~/Keys/donohere-release.jks` (RSA 2048, alias `donohere`, 10,000-day validity), backed up to `~/Keys/backups/donohere-release-backup-1.jks` and `~/.android/donohere-release-backup-2.jks` (identical SHA-256 `c927d8ba…`), with untracked `android/key.properties` ignored by `android/.gitignore:12`; `git check-ignore -v android/key.properties` confirmed. Gradle fails closed if `key.properties` is missing for `assembleProductionRelease` / `bundleProductionRelease`.
 - [x] Release build configured with R8 + resource shrinking — **Pass:** `isMinifyEnabled = true`, `isShrinkResources = true`, `proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")`.
-- [ ] Obfuscated release build (`--obfuscate --split-debug-info=...`) tested — **Pending final production URL.**
-- [ ] Signed production APK/AAB built, installed, size and signing identity recorded — **Pending final production URL.**
+- [x] Obfuscated release build (`--obfuscate --split-debug-info=build/symbols`) tested — **Pass:** `app-production-release.aab` built obfuscated from `release/final-flavor` `f5443ab`, symbols written to `build/symbols/`.
+- [x] Signed production APK/AAB built, installed, sizes and signing identity recorded — **Pass:** built from `release/final-flavor` `f5443ab` by a group member with `--dart-define=FLAVOUR=production --dart-define=MATCHING_API_BASE_URL=https://dono-here.onrender.com`:
+  - APK `build/app/outputs/flutter-apk/app-production-release.apk` — **64,724,924 bytes (61.73 MB)**
+  - AAB `build/app/outputs/bundle/productionRelease/app-production-release.aab` — **60,957,741 bytes (58.13 MB, obfuscated)**
+  - `apksigner verify --print-certs`: `CN=DonoHere, OU=Software Engineering, O=AAIT, L=Addis Ababa, ST=Addis Ababa, C=ET`, SHA-256 `6ef56fcd231221ec75d094ffd145797a4af4cbd3bb98fc58e44e5afd94f9322f` (matches `~/Keys/donohere-release.jks`).
+  - `aapt2 dump badging`: `package: name='com.donohere.app' versionCode='1' versionName='1.0.0' targetSdkVersion='36' application-label:'DonoHere'`.
+  - Installed via `adb install -r` → Success on Samsung SM A065F (Android 16); after force-close/reopen the user stayed signed in and the saved blood request was still present.
 
 ## Privacy
 - [x] `PRIVACY.md` updated for location + AI feature and cross-checked with code — **Pass:** covers `ACCESS_COARSE_LOCATION`, `INTERNET`, Request Assist on-device processing, and every Firestore/REST payload field with code references.
-- [ ] Merged release `AndroidManifest.xml` permissions verified — **Pending final production build.**
+- [x] Merged release `AndroidManifest.xml` permissions verified — **Pass:** `aapt2 dump permissions` on the signed production APK reports `ACCESS_COARSE_LOCATION`, `INTERNET`, plus standard non-dangerous plugin permissions (`ACCESS_NETWORK_STATE`, `READ_GSERVICES`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`); no other dangerous permissions.
 - [ ] In-app account/data deletion flow — **Not yet:** `firestore.rules` currently sets `allow delete: if false` on `users/{userId}` (owners can delete their own `donorProfiles`, `bloodRequests`, and `requestResponses`).
 
 ## Distribution
-- [ ] Signed APK or internal test track prepared with tester install instructions — **Pending final production build.**
+- [x] Signed APK prepared for distribution — **Pass:** signed `app-production-release.apk` (61.73 MB) verified and installed on Samsung SM A065F (Android 16); attach this file to the `final` GitHub Release. Internal test track not yet used.
 
 ## After release
 - [ ] Crash reporting configured (e.g. Crashlytics) — **Not yet.**
