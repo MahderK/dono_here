@@ -79,7 +79,7 @@ This document records key architectural and engineering decisions made in **Dono
 ## 5. No Golden Image Tests in CI; Deterministic Unit & Widget Tests Instead
 
 - **Context:**  
-  The 5-person team develops across both Windows and macOS machines, while the GitHub Actions workflow proposed in PR #79 (`.github/workflows/ci.yml`; not merged into `main` as of 30 December 2026, commit 2430ba0) is set up to run on `ubuntu-latest` (Linux) with `flutter analyze --fatal-infos`, `dart format`, `build_runner`, `flutter test --coverage`, and a 60% line-coverage floor.
+  The 5-person team develops across both Windows and macOS machines, while the GitHub Actions workflow proposed in PR #79 (`.github/workflows/ci.yml`; not merged into `main` as of 30 December 2026, 6a969ae) is set up to run on `ubuntu-latest` (Linux) with `flutter analyze --fatal-infos`, `dart format`, `build_runner`, `flutter test --coverage`, and a 60% line-coverage floor.
 - **Options:**
   1. Add pixel-exact golden screenshot tests (`matchesGoldenFile`) for all 7 screens (and maintain Linux-generated golden baselines via `workflow_dispatch` or Docker).
   2. Enforce `flutter analyze --fatal-infos` and `flutter test` (unit, repository, provider, and widget tests) locally and on `ubuntu-latest` CI, paired with manual on-device checks (`MILESTONE.md` §5, `ACCESSIBILITY.md`).
